@@ -1,0 +1,1849 @@
+{
+  "problems": [
+    {
+      "id": 1,
+      "title": "Merge ranked search results",
+      "topic": "Data structures",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "K-way merge",
+      "prompt": "Implement merge_top_k(shards, k). Each shard is a one-pass iterable of (integer ID, score) pairs ordered by decreasing score then increasing ID. Return up to k distinct IDs in that order. The best score for each ID wins. Stop once k IDs are known. k can be zero.",
+      "hints": [
+        "What does the first remaining row of each shard tell you about every later row?",
+        "Keep just one candidate per shard and a set of emitted IDs. Python’s heapq.merge can merge sorted iterables lazily."
+      ],
+      "explanation": "Every unseen row ranks behind its own shard head. The best head is therefore globally next, and the first appearance of an ID carries its highest score. Skip later copies, advancing the stream even on a duplicate. Break immediately on the kth new ID.",
+      "complexity": "O(s + r log(s+1)) time, O(s + k) space for s shards and r rows read.",
+      "follow": "Can fetching just k rows per shard lose a valid answer? Construct the smallest example and state when truncation is safe.",
+      "solution": "import heapq\n\ndef merge_top_k(shards, k):\n    if k == 0:\n        return []\n    seen = set()\n    result = []\n    for doc, score in heapq.merge(*shards, key=lambda row: (-row[1], row[0])):\n        if doc not in seen:\n            seen.add(doc)\n            result.append(doc)\n            if len(result) == k:\n                break\n    return result\n",
+      "cases": [
+        {
+          "input": "merge_top_k([[(3,9),(2,7)], [(1,9),(3,8)]], 3)",
+          "expected": "[1,3,2]"
+        },
+        {
+          "input": "merge_top_k([[], iter([(2,5),(2,4),(1,3)])], 2)",
+          "expected": "[2,1]"
+        },
+        {
+          "input": "merge_top_k([[(4,1)]], 0)",
+          "expected": "[]"
+        },
+        {
+          "input": "merge_top_k([], 3)",
+          "expected": "[]"
+        },
+        {
+          "input": "merge_top_k([iter([(1,9), None])],1)",
+          "expected": "[1]"
+        }
+      ],
+      "starter": "import heapq\n\ndef merge_top_k(shards, k):\n    pass\n"
+    },
+    {
+      "id": 2,
+      "title": "Embedding cache",
+      "topic": "Data structures",
+      "difficulty": "Medium",
+      "minutes": 35,
+      "pattern": "LRU cache",
+      "prompt": "Build Cache(capacity) for positive integer capacity. get(key) returns the value or None. put(key, value) inserts or replaces. A hit or write refreshes recency. Evict the least recently used item when over capacity. Values are never None. Aim for constant expected time per operation.",
+      "hints": [
+        "Which two things must you locate quickly on every eviction?",
+        "OrderedDict provides both direct lookup and movement to the newest end."
+      ],
+      "explanation": "Keep the oldest key first. Moving a hit to the end preserves the order of all other entries. Assigning an existing key alone does not refresh its position, so move after every write as well.",
+      "complexity": "O(1) expected per operation, O(capacity) space.",
+      "follow": "Rebuild this with a dictionary and a doubly linked list. How would you enforce a byte budget?",
+      "solution": "from collections import OrderedDict\n\nclass Cache:\n    def __init__(self, capacity):\n        self.limit = capacity\n        self.data = OrderedDict()\n\n    def get(self, key):\n        if key in self.data:\n            self.data.move_to_end(key)\n            return self.data[key]\n\n    def put(self, key, value):\n        self.data[key] = value\n        self.data.move_to_end(key)\n        if len(self.data) > self.limit:\n            self.data.popitem(last=False)\n",
+      "cases": [
+        {
+          "input": "c=Cache(2); c.put('a',1); c.put('b',2); c.get('a'); c.put('c',3)\n[c.get('a'), c.get('b'), c.get('c')]",
+          "expected": "[1,None,3]"
+        },
+        {
+          "input": "c=Cache(1); c.put(1,0); c.put(1,2)\n[c.get(1),c.get(2)]",
+          "expected": "[2,None]"
+        },
+        {
+          "input": "c=Cache(2); c.put(1,1); c.put(2,2); c.put(1,4); c.put(3,3)\n[c.get(1),c.get(2)]",
+          "expected": "[4,None]"
+        }
+      ],
+      "starter": "from collections import OrderedDict\n\nclass Cache:\n\n    def __init__(self, capacity):\n        pass\n\n    def get(self, key):\n        pass\n\n    def put(self, key, value):\n        pass\n"
+    },
+    {
+      "id": 3,
+      "title": "Most frequent tokens",
+      "topic": "Data structures",
+      "difficulty": "Easy",
+      "minutes": 20,
+      "pattern": "Hash maps",
+      "prompt": "Given a stream of strings, return the k most frequent unique tokens ordered by descending count. Break ties lexicographically. k is nonnegative and may exceed the vocabulary size.",
+      "hints": [
+        "A token can occur many times but should enter the final ranking only once.",
+        "Use a tuple with a negative count and the original token as your sorting key."
+      ],
+      "explanation": "Count in one pass. Sorting distinct tokens by both fields makes ties independent of input order. Slice only after ranking so a late heavy hitter is eligible.",
+      "complexity": "O(n + v log v) time and O(v) space for v distinct tokens, assuming constant token cost.",
+      "follow": "How would you reduce sorting work when k is much smaller than v?",
+      "solution": "from collections import Counter\n\ndef top_tokens(tokens, k):\n    counts = Counter(tokens)\n    return sorted(counts, key=lambda t: (-counts[t], t))[:k]\n",
+      "cases": [
+        {
+          "input": "top_tokens(['z','b','a','z'],2)",
+          "expected": "['z','a']"
+        },
+        {
+          "input": "top_tokens(iter(['x','x']),3)",
+          "expected": "['x']"
+        },
+        {
+          "input": "top_tokens(['a'],0)",
+          "expected": "[]"
+        },
+        {
+          "input": "top_tokens([],2)",
+          "expected": "[]"
+        }
+      ],
+      "starter": "from collections import Counter\n\ndef top_tokens(tokens, k):\n    pass\n"
+    },
+    {
+      "id": 4,
+      "title": "Transactional key-value store",
+      "topic": "Data structures",
+      "difficulty": "Hard",
+      "minutes": 45,
+      "pattern": "Stack of maps",
+      "prompt": "Implement Store with get(key), put(key, value), begin(), rollback() and commit(). Nested transactions see all parent writes. Commit merges only into the parent. Rollback discards only the top transaction. Missing keys return None. Return False for commit or rollback outside a transaction and True on success.",
+      "hints": [
+        "Try retaining writes instead of copying the full database on begin.",
+        "Look up from the newest overlay to the oldest. Keep a permanent base layer."
+      ],
+      "explanation": "Each layer contains the last write per key at that depth. A child commit updates the parent overlay so rolling back the parent still undoes those writes. A read must stop on membership even for falsy values.",
+      "complexity": "O(depth) worst-case reads, O(1) expected writes, O(m) commit or layer disposal for m keys. Space scales with stored entries and nesting.",
+      "follow": "Add delete(key) so an older value stays hidden inside the transaction.",
+      "solution": "class Store:\n    def __init__(self):\n        self.layers = [{}]\n\n    def begin(self):\n        self.layers.append({})\n\n    def put(self, key, value):\n        self.layers[-1][key] = value\n\n    def get(self, key):\n        for layer in reversed(self.layers):\n            if key in layer:\n                return layer[key]\n\n    def rollback(self):\n        if len(self.layers) == 1:\n            return False\n        self.layers.pop()\n        return True\n\n    def commit(self):\n        if len(self.layers) == 1:\n            return False\n        writes = self.layers.pop()\n        self.layers[-1].update(writes)\n        return True\n",
+      "cases": [
+        {
+          "input": "s=Store(); s.put('x',1); s.begin(); s.put('x',2)\n[s.get('x'),s.rollback(),s.get('x')]",
+          "expected": "[2,True,1]"
+        },
+        {
+          "input": "s=Store(); s.begin(); s.begin(); s.put('x',0)\n[s.commit(),s.get('x'),s.rollback(),s.get('x')]",
+          "expected": "[True,0,True,None]"
+        },
+        {
+          "input": "s=Store()\n[s.commit(),s.rollback(),s.get('z')]",
+          "expected": "[False,False,None]"
+        },
+        {
+          "input": "s=Store(); s.begin(); s.put(1,3); s.commit()\ns.get(1)",
+          "expected": "3"
+        }
+      ],
+      "starter": "class Store:\n\n    def __init__(self):\n        pass\n\n    def begin(self):\n        pass\n\n    def put(self, key, value):\n        pass\n\n    def get(self, key):\n        pass\n\n    def rollback(self):\n        pass\n\n    def commit(self):\n        pass\n"
+    },
+    {
+      "id": 5,
+      "title": "Rolling latency maximum",
+      "topic": "Data structures",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Monotonic deque",
+      "prompt": "For each full consecutive window of size k in a list of latencies, report its maximum. k is positive. Return an empty list when no window fits. Target linear time.",
+      "hints": [
+        "When a larger observation arrives, which earlier values can never win again?",
+        "Store indices in decreasing value order. Expire stale indices from the front."
+      ],
+      "explanation": "A later value at least as large dominates an earlier one because it expires later. Remove dominated tails, append the incoming index and read the maximum at the front. Each index enters once and leaves at most once.",
+      "complexity": "O(n) time and O(k) auxiliary space.",
+      "follow": "Adapt this to a window of 60 seconds with irregular, ordered timestamps.",
+      "solution": "from collections import deque\n\ndef rolling_max(values, k):\n    queue = deque()\n    result = []\n    for i, value in enumerate(values):\n        while queue and queue[0] <= i-k:\n            queue.popleft()\n        while queue and values[queue[-1]] <= value:\n            queue.pop()\n        queue.append(i)\n        if i+1 >= k:\n            result.append(values[queue[0]])\n    return result\n",
+      "cases": [
+        {
+          "input": "rolling_max([3,1,2,5,4],3)",
+          "expected": "[3,5,5]"
+        },
+        {
+          "input": "rolling_max([2,2,1,0],2)",
+          "expected": "[2,2,1]"
+        },
+        {
+          "input": "rolling_max([],1)",
+          "expected": "[]"
+        },
+        {
+          "input": "rolling_max([-1,-4],1)",
+          "expected": "[-1,-4]"
+        },
+        {
+          "input": "rolling_max([1],3)",
+          "expected": "[]"
+        }
+      ],
+      "starter": "from collections import deque\n\ndef rolling_max(values, k):\n    pass\n"
+    },
+    {
+      "id": 6,
+      "title": "Schedule experiment jobs",
+      "topic": "Algorithms",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Graph traversal",
+      "prompt": "Jobs are numbered 0 through n−1. Each pair (a,b) requires a before b. Return the lexicographically smallest valid order of all jobs or [] if there is a cycle. Duplicate edges are allowed.",
+      "hints": [
+        "Which jobs can start immediately?",
+        "Use a min-heap for ready jobs. Decrement the outstanding requirements of each successor."
+      ],
+      "explanation": "Start with all zero-indegree vertices. Choosing the smallest available vertex minimizes the next position without invalidating future choices. If the heap empties early, every remaining vertex depends on another remaining vertex, implying a cycle.",
+      "complexity": "O(E + n log n) time, O(n + E) space.",
+      "follow": "Emit parallel rounds in which all currently ready jobs start together.",
+      "solution": "import heapq\n\ndef schedule(n, edges):\n    children = [[] for _ in range(n)]\n    degree = [0] * n\n    for a,b in edges:\n        children[a].append(b)\n        degree[b] += 1\n    ready = [i for i in range(n) if degree[i] == 0]\n    heapq.heapify(ready)\n    order = []\n    while ready:\n        job = heapq.heappop(ready)\n        order.append(job)\n        for child in children[job]:\n            degree[child] -= 1\n            if degree[child] == 0:\n                heapq.heappush(ready, child)\n    return order if len(order) == n else []\n",
+      "cases": [
+        {
+          "input": "schedule(4,[(0,1),(2,1)])",
+          "expected": "[0,2,1,3]"
+        },
+        {
+          "input": "schedule(3,[(0,1),(1,0)])",
+          "expected": "[]"
+        },
+        {
+          "input": "schedule(2,[(1,0),(1,0)])",
+          "expected": "[1,0]"
+        },
+        {
+          "input": "schedule(3,[])",
+          "expected": "[0,1,2]"
+        }
+      ],
+      "starter": "import heapq\n\ndef schedule(n, edges):\n    pass\n"
+    },
+    {
+      "id": 7,
+      "title": "Minimum edit distance",
+      "topic": "Algorithms",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Dynamic programming",
+      "prompt": "Compute the fewest single-token insertions, deletions or substitutions needed to transform sequence a into b. Each operation costs one. Match equal tokens for free. Use linear extra space.",
+      "hints": [
+        "Consider the last operation on two prefixes.",
+        "The cell above, to the left and diagonally above-left correspond to the three operations."
+      ],
+      "explanation": "Row i stores distances from a[:i] to every prefix of b. Initialize the empty source with insertion counts. At a match the diagonal costs zero extra. Otherwise take the cheapest predecessor plus one. Retain only the previous row.",
+      "complexity": "O(mn + m + n) time, O(n + 1) space for n target tokens.",
+      "follow": "Recover the operation sequence. How does storing backpointers change memory use?",
+      "solution": "def edits(a, b):\n    prev = list(range(len(b)+1))\n    for i,x in enumerate(a,1):\n        row = [i]\n        for j,y in enumerate(b,1):\n            row.append(min(row[-1]+1, prev[j]+1, prev[j-1]+(x != y)))\n        prev = row\n    return prev[-1]\n",
+      "cases": [
+        {
+          "input": "edits('kitten','sitting')",
+          "expected": "3"
+        },
+        {
+          "input": "edits([], [1,2])",
+          "expected": "2"
+        },
+        {
+          "input": "edits([2,3],[2,3])",
+          "expected": "0"
+        },
+        {
+          "input": "edits('ab','ba')",
+          "expected": "2"
+        }
+      ],
+      "starter": "def edits(a, b):\n    pass\n"
+    },
+    {
+      "id": 8,
+      "title": "Allocate contiguous shards",
+      "topic": "Algorithms",
+      "difficulty": "Hard",
+      "minutes": 40,
+      "pattern": "Binary search",
+      "prompt": "Divide a nonempty list of positive shard sizes into at most w nonempty contiguous groups. Preserve order. Return the smallest achievable largest group sum. w is positive.",
+      "hints": [
+        "If capacity C works, what happens for C+1?",
+        "For a fixed cap, fill each group as far as possible. Search from the largest item to the total."
+      ],
+      "explanation": "A greedy first group spans at least as many items as any feasible first group. Repeating that argument proves the greedy scan minimizes groups for a cap. Binary search the first cap needing at most w groups.",
+      "complexity": "O(n log(total + 1)) time and O(1) extra space.",
+      "follow": "How would you return the cut points as well?",
+      "solution": "def capacity(sizes, w):\n    low, high = max(sizes), sum(sizes)\n    while low < high:\n        cap = (low + high) // 2\n        groups, used = 1, 0\n        for item in sizes:\n            if used + item > cap:\n                groups += 1\n                used = 0\n            used += item\n        if groups <= w:\n            high = cap\n        else:\n            low = cap+1\n    return low\n",
+      "cases": [
+        {
+          "input": "capacity([7,2,5,10,8],2)",
+          "expected": "18"
+        },
+        {
+          "input": "capacity([1,1,9],8)",
+          "expected": "9"
+        },
+        {
+          "input": "capacity([4,3,2],1)",
+          "expected": "9"
+        },
+        {
+          "input": "capacity([2,2,2],2)",
+          "expected": "4"
+        }
+      ],
+      "starter": "def capacity(sizes, w):\n    pass\n"
+    },
+    {
+      "id": 9,
+      "title": "GPU busy time",
+      "topic": "Algorithms",
+      "difficulty": "Easy",
+      "minutes": 20,
+      "pattern": "Interval merging",
+      "prompt": "Given unsorted half-open intervals (start,end) with start ≤ end, return the total duration when at least one job was running. Overlaps count once. Leave the input unchanged.",
+      "hints": [
+        "Sort by start. Which endpoint describes coverage already counted?",
+        "Add only the part of each interval to the right of the previous frontier."
+      ],
+      "explanation": "After sorting, any overlap with earlier work extends from the current start to the lesser end. Clamp the new contribution at zero for nested intervals and keep the furthest endpoint.",
+      "complexity": "O(n log n) time, O(n) space for sorting.",
+      "follow": "Compute peak concurrency instead. In what order should equal-time events be processed?",
+      "solution": "def busy(intervals):\n    total = 0\n    right = float('-inf')\n    for start,end in sorted(intervals):\n        total += max(0,end-max(start,right))\n        right = max(right,end)\n    return total\n",
+      "cases": [
+        {
+          "input": "busy([(4,8),(1,6),(10,11)])",
+          "expected": "8"
+        },
+        {
+          "input": "busy([])",
+          "expected": "0"
+        },
+        {
+          "input": "busy([(-2,2),(0,1),(2,4),(5,5)])",
+          "expected": "6"
+        }
+      ],
+      "starter": "def busy(intervals):\n    pass\n"
+    },
+    {
+      "id": 10,
+      "title": "Group duplicate documents",
+      "topic": "Algorithms",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Connected components",
+      "prompt": "Documents 0 through n−1 have undirected duplicate links. Treat duplication as transitive. Return a list mapping each document to the minimum ID in its connected component, including isolated documents.",
+      "hints": [
+        "Process possible starting IDs in increasing order.",
+        "Flood-fill every unseen component, labeling vertices as soon as you discover them."
+      ],
+      "explanation": "The first unseen vertex in the outer loop is the smallest in its component because every earlier search exhausted its reachable set. An explicit stack avoids deep recursion. Marking on push prevents repeated work.",
+      "complexity": "O(n + E) time and space.",
+      "follow": "Support a live stream of new edges using disjoint sets. How would you maintain the minimum?",
+      "solution": "def groups(n, links):\n    adj = [[] for _ in range(n)]\n    for a,b in links:\n        adj[a].append(b)\n        adj[b].append(a)\n    labels = [-1]*n\n    for i in range(n):\n        if labels[i] != -1:\n            continue\n        labels[i] = i\n        stack = [i]\n        while stack:\n            for j in adj[stack.pop()]:\n                if labels[j] == -1:\n                    labels[j] = i\n                    stack.append(j)\n    return labels\n",
+      "cases": [
+        {
+          "input": "groups(5,[(3,2),(2,0)])",
+          "expected": "[0,1,0,0,4]"
+        },
+        {
+          "input": "groups(3,[(1,1),(2,1),(2,1)])",
+          "expected": "[0,1,1]"
+        },
+        {
+          "input": "groups(0,[])",
+          "expected": "[]"
+        }
+      ],
+      "starter": "def groups(n, links):\n    pass\n"
+    },
+    {
+      "id": 11,
+      "title": "Point-in-time feature join",
+      "topic": "Data pipelines",
+      "difficulty": "Medium",
+      "minutes": 35,
+      "pattern": "Temporal lookup",
+      "prompt": "Given unsorted (user,time,value) events and (user,time) queries, return the latest value at or before each query time for that user. Preserve query order, use None for missing values and assume unique integer times per user.",
+      "hints": [
+        "How can each user’s event history become an independent search problem?",
+        "Find the first timestamp strictly greater than the query, then step back once."
+      ],
+      "explanation": "Group and sort histories once. The right insertion point includes an exact timestamp match. Check for position zero before subtracting one, since a negative index could leak the latest value into the distant past.",
+      "complexity": "O(n log(n+1) + q log(n+2)) time and O(n) auxiliary storage.",
+      "follow": "Add arrival time. An event occurring at 9 and ingested at 11 must be invisible to a prediction at 10.",
+      "solution": "from bisect import bisect_right\nfrom collections import defaultdict\n\ndef features_at(events, queries):\n    histories = defaultdict(list)\n    for user,time,value in events:\n        histories[user].append((time,value))\n    for history in histories.values():\n        history.sort()\n    result = []\n    for user,time in queries:\n        history = histories.get(user, [])\n        pos = bisect_right(history, time, key=lambda pair: pair[0])\n        result.append(history[pos-1][1] if pos else None)\n    return result\n",
+      "cases": [
+        {
+          "input": "features_at([('u',5,7),('u',2,4)],[('u',4),('u',2),('u',0)])",
+          "expected": "[4,4,None]"
+        },
+        {
+          "input": "features_at([],[(1,2)])",
+          "expected": "[None]"
+        },
+        {
+          "input": "features_at([(1,3,2),(2,4,5)],[(2,6),(1,6),(3,6)])",
+          "expected": "[5,2,None]"
+        }
+      ],
+      "starter": "from bisect import bisect_right\nfrom collections import defaultdict\n\ndef features_at(events, queries):\n    pass\n"
+    },
+    {
+      "id": 12,
+      "title": "Resumable shuffled loader",
+      "topic": "Data pipelines",
+      "difficulty": "Hard",
+      "minutes": 45,
+      "pattern": "Reproducibility",
+      "prompt": "Implement Loader(ids, size, seed). Shuffle a fresh copy of the fixed unique ID list each epoch with random.Random(seed + epoch), starting at epoch 0. next_batch() returns a list, including a short last batch. Implement state_dict() and restore(state) for exact continuation on a fresh loader with identical configuration. IDs are nonempty and size is positive.",
+      "hints": [
+        "Which parts of a shuffled epoch are reproducible from configuration?",
+        "Save the epoch and the next unread position. Decide exactly when to advance the epoch."
+      ],
+      "explanation": "A deterministic epoch seed lets a new process reconstruct the same permutation from the original list. Advance the cursor by the actual batch length. A cursor at the end is valid and triggers the next shuffle on the next read.",
+      "complexity": "O(n) shuffle per epoch or restore, O(batch size) per slice, O(n) memory and O(1) checkpoint.",
+      "follow": "What extra state would you need with asynchronous prefetch or multiple workers?",
+      "solution": "import random\n\nclass Loader:\n    def __init__(self, ids, size, seed):\n        self.ids = list(ids)\n        self.size = size\n        self.seed = seed\n        self.restore({'epoch':0,'pos':0})\n\n    def state_dict(self):\n        return {'epoch':self.epoch, 'pos':self.pos}\n\n    def restore(self, state):\n        self.epoch = state['epoch']\n        self.pos = state['pos']\n        self.order = self.ids.copy()\n        random.Random(self.seed+self.epoch).shuffle(self.order)\n\n    def next_batch(self):\n        if self.pos == len(self.ids):\n            self.restore({'epoch':self.epoch+1,'pos':0})\n        batch = self.order[self.pos:self.pos+self.size]\n        self.pos += len(batch)\n        return batch\n",
+      "cases": [
+        {
+          "input": "a=Loader([0,1,2],2,0)\n[a.next_batch(),a.next_batch(),a.next_batch()]",
+          "expected": "[[0,2],[1],[1,2]]"
+        },
+        {
+          "input": "a=Loader(range(7),3,42); b=Loader(range(7),3,42); a.next_batch(); a.next_batch(); b.restore(a.state_dict())\n[a.next_batch() for _ in range(5)] == [b.next_batch() for _ in range(5)]",
+          "expected": "True"
+        },
+        {
+          "input": "a=Loader([5],3,4); a.next_batch(); b=Loader([5],3,4); b.restore(a.state_dict())\nb.next_batch()",
+          "expected": "[5]"
+        }
+      ],
+      "starter": "import random\n\nclass Loader:\n\n    def __init__(self, ids, size, seed):\n        pass\n\n    def state_dict(self):\n        pass\n\n    def restore(self, state):\n        pass\n\n    def next_batch(self):\n        pass\n"
+    },
+    {
+      "id": 13,
+      "title": "Weighted dataset sampler",
+      "topic": "Data pipelines",
+      "difficulty": "Medium",
+      "minutes": 25,
+      "pattern": "Prefix sums",
+      "prompt": "Implement MixtureSampler(weights, rng). Nonnegative integer weights specify relative source frequencies. Reject negative weights, empty input or zero total with ValueError. pick() must call rng.randrange(total) once and map consecutive integer tickets to sources in input order. Support repeated draws.",
+      "hints": [
+        "Draw from [0,total). Which endpoint owns an exact boundary?",
+        "Search cumulative weights with bisect_right, including across repeated boundaries."
+      ],
+      "explanation": "Assign source i the half-open range from the previous cumulative sum to its own. Its width equals its weight. The first prefix strictly larger than a ticket selects its owner and skips zero-width ranges.",
+      "complexity": "O(n) setup time and space, O(log n) per draw.",
+      "follow": "Design a fast update operation when source weights change during training.",
+      "solution": "from itertools import accumulate\nfrom bisect import bisect_right\n\nclass MixtureSampler:\n    def __init__(self, weights, rng):\n        if not weights or min(weights) < 0 or sum(weights) == 0:\n            raise ValueError('Invalid mixture')\n        self.ends = list(accumulate(weights))\n        self.rng = rng\n\n    def pick(self):\n        return bisect_right(self.ends, self.rng.randrange(self.ends[-1]))\n",
+      "cases": [
+        {
+          "input": "r=type('R',(),{'randrange':lambda self,n:next(self.draws)})(); r.draws=iter(range(5)); s=MixtureSampler([2,0,3],r)\n[s.pick() for _ in range(5)]",
+          "expected": "[0,0,2,2,2]"
+        },
+        {
+          "input": "MixtureSampler([0,0],None)",
+          "expected": "raises ValueError"
+        },
+        {
+          "input": "MixtureSampler([-1,4],None)",
+          "expected": "raises ValueError"
+        },
+        {
+          "input": "MixtureSampler([],None)",
+          "expected": "raises ValueError"
+        }
+      ],
+      "starter": "from itertools import accumulate\nfrom bisect import bisect_right\n\nclass MixtureSampler:\n\n    def __init__(self, weights, rng):\n        pass\n\n    def pick(self):\n        pass\n"
+    },
+    {
+      "id": 14,
+      "title": "Pool shard statistics",
+      "topic": "Data pipelines",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Online statistics",
+      "prompt": "Each input triple contains (count, mean, population variance) for a nonempty shard. Return (mean, population variance) of their union in one pass using constant memory. At least one shard exists. Avoid subtracting two huge raw second moments.",
+      "hints": [
+        "Most of the total variance may lie between shards.",
+        "Track total squared deviations. When merging groups add delta² times n₁n₂ divided by the new count."
+      ],
+      "explanation": "Translate both sums of squared deviations to the new weighted mean. The cross terms vanish since deviations around each local mean sum to zero. The remaining correction accounts for the distance between group means. Divide by total count once.",
+      "complexity": "O(s) time, O(1) space for s shards.",
+      "follow": "What changes for sample variance? Handle a singleton shard explicitly.",
+      "solution": "def pool(shards):\n    n = mean = m2 = 0\n    for count,avg,var in shards:\n        delta = avg-mean\n        total = n+count\n        m2 += count*var + delta*delta*(n/total)*count\n        mean += delta*(count/total)\n        n = total\n    return mean,m2/n\n",
+      "cases": [
+        {
+          "input": "pool([(2,1,1),(1,4,0)])",
+          "expected": "(2, 8/3)"
+        },
+        {
+          "input": "pool([(1,1e12,0),(1,1e12+2,0)])",
+          "expected": "(1000000000001,1)"
+        },
+        {
+          "input": "pool(iter([(5,3,2)]))",
+          "expected": "(3,2)"
+        }
+      ],
+      "starter": "def pool(shards):\n    pass\n"
+    },
+    {
+      "id": 15,
+      "title": "Aggregate noisy labels",
+      "topic": "Data pipelines",
+      "difficulty": "Easy",
+      "minutes": 20,
+      "pattern": "Grouping",
+      "prompt": "Each row is (item, annotator, binary vote). Only an annotator’s last vote per item counts. Return a dictionary of item to majority label, using None for a tie. Include every item with votes.",
+      "hints": [
+        "Decide what identifies a unique vote before counting.",
+        "Overwrite votes keyed by (item, annotator). Sum +1 for positives and −1 for negatives."
+      ],
+      "explanation": "Deduplicating first ensures edits replace earlier labels. A signed tally encodes both the majority and ties without a separate denominator. Initialize a new count for each item, even if its final margin is zero.",
+      "complexity": "O(n) expected time, O(u) space for u distinct pairs.",
+      "follow": "How would you evaluate the classifier if multiple items came from the same underlying document?",
+      "solution": "from collections import defaultdict\n\ndef consensus(rows):\n    votes = {(item,who):y for item,who,y in rows}\n    margin = defaultdict(int)\n    for (item,who),y in votes.items():\n        margin[item] += 2*y-1\n    return {k:int(m>0) if m else None for k,m in margin.items()}\n",
+      "cases": [
+        {
+          "input": "consensus([('a',1,1),('a',2,0)])",
+          "expected": "{'a':None}"
+        },
+        {
+          "input": "consensus([(1,2,1),(1,2,0),(2,2,1)])",
+          "expected": "{1:0,2:1}"
+        },
+        {
+          "input": "consensus([])",
+          "expected": "{}"
+        }
+      ],
+      "starter": "from collections import defaultdict\n\ndef consensus(rows):\n    pass\n"
+    },
+    {
+      "id": 16,
+      "title": "Cosine candidate retrieval",
+      "topic": "Retrieval & ranking",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Vectorization",
+      "prompt": "Given a query vector, a matrix of document rows and nonnegative k, return the top k row indices by descending cosine similarity. Break ties by lower index. Define similarity as zero for a zero vector. Inputs are real lists or arrays. Use NumPy.",
+      "hints": [
+        "A dot product gives the numerator for every document at once.",
+        "Divide only where norms are nonzero and use a stable descending sort."
+      ],
+      "explanation": "The matrix-vector product projects each candidate onto the query. Scale by both norms so length does not dominate ranking. A masked divide writes zero for undefined scores. Sorting negated scores stably preserves the original ID order.",
+      "complexity": "O(nd + n log n) time, O(n) working space for array inputs excluding conversion.",
+      "follow": "Process ten million rows in chunks. Prove that retaining only each chunk’s best k suffices.",
+      "solution": "import numpy as np\n\ndef retrieve(query, docs, k):\n    x = np.asarray(docs, dtype=float)\n    scale = np.linalg.norm(x,axis=1)*np.linalg.norm(query)\n    scores = np.divide(x@query,scale,out=np.zeros_like(scale),where=scale>0)\n    return np.argsort(-scores,kind='stable')[:k].tolist()\n",
+      "cases": [
+        {
+          "input": "retrieve([1,0],[[0,1],[2,0],[1,0]],2)",
+          "expected": "[1,2]"
+        },
+        {
+          "input": "retrieve([1], [[-1],[0],[1]],5)",
+          "expected": "[2,1,0]"
+        },
+        {
+          "input": "retrieve([0,0],[[1,1],[2,1]],1)",
+          "expected": "[0]"
+        },
+        {
+          "input": "retrieve([1,1],[[20,0],[1,1]],1)",
+          "expected": "[1]"
+        },
+        {
+          "input": "retrieve([1],[[1]],0)",
+          "expected": "[]"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef retrieve(query, docs, k):\n    pass\n"
+    },
+    {
+      "id": 17,
+      "title": "Inverted index intersection",
+      "topic": "Retrieval & ranking",
+      "difficulty": "Easy",
+      "minutes": 20,
+      "pattern": "Sets",
+      "prompt": "Documents are lists of string tokens. Return ascending zero-based IDs of documents containing every distinct query term. An empty query matches everything. Build a term index as part of the function.",
+      "hints": [
+        "Repeated tokens in one document count only once.",
+        "Intersect postings from the shortest set first. Make missing terms empty sets."
+      ],
+      "explanation": "Each term maps to exactly the IDs containing it. Intersecting these sets implements AND. Starting small limits the intermediate candidates. Handle the empty conjunction explicitly.",
+      "complexity": "O(T + q log q + qn + r log r) worst case expected time for T tokens, q terms, n docs and r hits. O(T + n + q) space.",
+      "follow": "Support many queries over immutable documents without rebuilding the index.",
+      "solution": "from collections import defaultdict\n\ndef match(docs, query):\n    index = defaultdict(set)\n    for i,doc in enumerate(docs):\n        for term in doc:\n            index[term].add(i)\n    lists = sorted((index[t] for t in set(query)),key=len)\n    if not lists:\n        return list(range(len(docs)))\n    return sorted(set.intersection(*lists))\n",
+      "cases": [
+        {
+          "input": "match([['a','b'],['b'],['b','a']],['b','a'])",
+          "expected": "[0,2]"
+        },
+        {
+          "input": "match([[],['a']],[])",
+          "expected": "[0,1]"
+        },
+        {
+          "input": "match([['b']],['a'])",
+          "expected": "[]"
+        },
+        {
+          "input": "match([['b','b']],['b','b'])",
+          "expected": "[0]"
+        }
+      ],
+      "starter": "from collections import defaultdict\n\ndef match(docs, query):\n    pass\n"
+    },
+    {
+      "id": 18,
+      "title": "Reciprocal rank fusion",
+      "topic": "Retrieval & ranking",
+      "difficulty": "Medium",
+      "minutes": 25,
+      "pattern": "Score aggregation",
+      "prompt": "Combine lists of ranked integer IDs. Each ID earns 1/(c + rank) from its first occurrence in each list, using one-based raw positions and positive c. Return all IDs by descending total score, breaking exact ties by smaller ID.",
+      "hints": [
+        "A repeat in the same list must still occupy a rank.",
+        "Keep one seen set per list and one global dictionary of scores."
+      ],
+      "explanation": "Scoring rank instead of raw similarity lets engines with different scales vote together. Enumerate before filtering repeats so later positions stay unchanged. Sort using a second key for deterministic ties.",
+      "complexity": "O(n + u log u) time and O(u) space for n entries and u distinct IDs.",
+      "follow": "How would you tune c if exact top hits matter more than broad agreement?",
+      "solution": "from collections import defaultdict\n\ndef fuse(rankings, c):\n    totals = defaultdict(float)\n    for ranking in rankings:\n        seen = set()\n        for rank,item in enumerate(ranking,1):\n            if item not in seen:\n                totals[item] += 1/(c+rank)\n                seen.add(item)\n    return sorted(totals,key=lambda i:(-totals[i],i))\n",
+      "cases": [
+        {
+          "input": "fuse([[3,1],[2,1]],10)",
+          "expected": "[1,2,3]"
+        },
+        {
+          "input": "fuse([[5,5,1],[1,2]],1)",
+          "expected": "[1,5,2]"
+        },
+        {
+          "input": "fuse([[3,3],[2]],2)",
+          "expected": "[2,3]"
+        },
+        {
+          "input": "fuse([],10)",
+          "expected": "[]"
+        }
+      ],
+      "starter": "from collections import defaultdict\n\ndef fuse(rankings, c):\n    pass\n"
+    },
+    {
+      "id": 19,
+      "title": "Graded relevance at k",
+      "topic": "Retrieval & ranking",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "NDCG",
+      "prompt": "Given distinct ranked IDs, a map of nonnegative relevance grades and k ≥ 0, compute NDCG@k. At one-based rank i contribute (2**grade − 1)/log2(i+1). Missing grades count as zero. Normalize by the best possible ranking over all graded IDs. Return zero for a zero ideal score.",
+      "hints": [
+        "Which document belongs at the largest discount weight?",
+        "Use the same scoring function on retrieved grades and sorted ground truth."
+      ],
+      "explanation": "A larger gain should always receive a larger weight. Swapping an inverted pair can only improve DCG, so descending ground-truth grades form the ideal order. Include missed relevant items in the denominator.",
+      "complexity": "O(g log g + k) time, O(g + k) space for g grades.",
+      "follow": "What bias appears if relevance judgments cover only items returned by the current ranker?",
+      "solution": "from math import log2\n\ndef ndcg(ranked, grades, k):\n    def dcg(values):\n        return sum((2**v-1)/log2(i+2) for i,v in enumerate(values))\n    ideal = dcg(sorted(grades.values(),reverse=True)[:k])\n    actual = dcg(grades.get(i,0) for i in ranked[:k])\n    return actual/ideal if ideal else 0\n",
+      "cases": [
+        {
+          "input": "ndcg([2,1],{1:1},2)",
+          "expected": "0.6309297535714575"
+        },
+        {
+          "input": "ndcg([2,1],{1:2,2:1},1)",
+          "expected": "0.3333333333333333"
+        },
+        {
+          "input": "ndcg([1],{},1)",
+          "expected": "0"
+        },
+        {
+          "input": "ndcg([1,2],{1:3,2:2},2)",
+          "expected": "1"
+        }
+      ],
+      "starter": "from math import log2\n\ndef ndcg(ranked, grades, k):\n    pass\n"
+    },
+    {
+      "id": 20,
+      "title": "Mine hard negatives",
+      "topic": "Retrieval & ranking",
+      "difficulty": "Hard",
+      "minutes": 40,
+      "pattern": "Blockwise search",
+      "prompt": "For each query row return the index of the highest dot-product document outside that query’s set of known positives. Return −1 when none qualify. Ties favor smaller IDs. Use finite NumPy float matrices and process at most block document rows at a time. block > 0.",
+      "hints": [
+        "What summary of previous blocks is sufficient for each query?",
+        "Mask positives in the current block. Replace existing winners only on strict improvement."
+      ],
+      "explanation": "Keep a best score and ID per query. Index positive exclusions by document so each is applied once. Argmax returns the first local maximum. Strict updates retain earlier IDs at ties and skip fully masked blocks, whose maximum is negative infinity.",
+      "complexity": "O(qnd + p) time and O(q·block + q + p) extra space for q queries, n docs, width d and p positive pairs.",
+      "follow": "Extend to k distinct negatives per query while bounding score memory.",
+      "solution": "import numpy as np\nfrom collections import defaultdict\n\ndef mine(queries, docs, positives, block):\n    excluded = defaultdict(list)\n    for i,items in enumerate(positives):\n        for j in items:\n            excluded[j].append(i)\n    best = np.full(len(queries), -np.inf)\n    ids = np.full(len(queries), -1)\n    for start in range(0,len(docs),block):\n        scores = queries @ docs[start:start+block].T\n        for j in range(scores.shape[1]):\n            scores[excluded.get(start+j,[]),j] = -np.inf\n        local = scores.argmax(axis=1)\n        values = scores[np.arange(len(queries)),local]\n        better = values > best\n        ids[better] = start + local[better]\n        best[better] = values[better]\n    return ids.tolist()\n",
+      "cases": [
+        {
+          "input": "mine(np.eye(2),np.array([[3.,0.],[2.,1.],[1.,2.]]),[{0},{2}],2)",
+          "expected": "[1,1]"
+        },
+        {
+          "input": "mine(np.ones((2,1)),np.ones((3,1)),[{0,1,2},set()],1)",
+          "expected": "[-1,0]"
+        },
+        {
+          "input": "mine(np.ones((1,1)),np.array([[-4.],[-2.]]),[set()],1)",
+          "expected": "[1]"
+        }
+      ],
+      "starter": "import numpy as np\nfrom collections import defaultdict\n\ndef mine(queries, docs, positives, block):\n    pass\n"
+    },
+    {
+      "id": 21,
+      "title": "Stable cross-entropy",
+      "topic": "ML fundamentals",
+      "difficulty": "Medium",
+      "minutes": 40,
+      "pattern": "Loss & gradient",
+      "prompt": "Given finite float logits [B,C] and integer class labels [B] as NumPy arrays, return mean softmax cross-entropy and its gradient with respect to logits. Use vectorized elementary operations. B,C > 0. Handle logits of magnitude 1000 without clipping.",
+      "hints": [
+        "Subtract a per-row constant before exponentiating. Which choice bounds every exponential by one?",
+        "Compute the log normalizer minus the shifted target logit. Differentiate log-sum-exp to recover probabilities."
+      ],
+      "explanation": "Subtracting the row maximum cancels in softmax. Evaluate the target log probability directly in log space so a tiny target probability never enters log(0). Differentiating the mean gives (probabilities − one-hot labels)/B. Copy before subtracting to preserve the input.",
+      "complexity": "O(BC) time and space.",
+      "follow": "Verify your gradient by central differences and test invariance to independent row offsets.",
+      "solution": "import numpy as np\n\ndef cross_entropy(logits, labels):\n    shifted = logits-logits.max(axis=1,keepdims=True)\n    weights = np.exp(shifted)\n    total = weights.sum(axis=1,keepdims=True)\n    target = (np.arange(len(labels)),labels)\n    loss = (np.log(total[:,0])-shifted[target]).mean()\n    grad = weights/total\n    grad[target] -= 1\n    return loss,grad/len(labels)\n",
+      "cases": [
+        {
+          "input": "cross_entropy(np.array([[1000.,-1000.]]),np.array([1]))",
+          "expected": "(2000,[[1,-1]])"
+        },
+        {
+          "input": "cross_entropy(np.zeros((2,2)),np.array([0,1]))",
+          "expected": "(0.69314718056,[[-0.25,0.25],[0.25,-0.25]])"
+        },
+        {
+          "input": "cross_entropy(np.array([[2.,2.,2.]]),np.array([2]))",
+          "expected": "(1.098612289,[[1/3,1/3,-2/3]])"
+        },
+        {
+          "input": "cross_entropy(np.ones((1,1)),np.array([0]))",
+          "expected": "(0,[[0]])"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef cross_entropy(logits, labels):\n    pass\n"
+    },
+    {
+      "id": 22,
+      "title": "Sparse logistic regression",
+      "topic": "ML fundamentals",
+      "difficulty": "Medium",
+      "minutes": 35,
+      "pattern": "SGD",
+      "prompt": "Implement one binary SGD step. weights is a mutable dictionary, bias a scalar, features a list of (ID,value) pairs, label is 0 or 1 and lr is the learning rate. Missing weights are zero. Update weights in place. Return (pre-update binary log loss, new bias). Repeated IDs contribute additively. Stay finite at logits ±1000.",
+      "hints": [
+        "Compute the full logit before changing any parameter.",
+        "Use a sign-dependent sigmoid and softplus of the signed error. All feature updates share one residual."
+      ],
+      "explanation": "For z = w·x+b the derivative of binary log loss is sigmoid(z)−label. Evaluate exp only on a nonpositive argument. The stable loss is max(t,0)+log1p(exp(−abs(t))) for t equal to z on negatives and −z on positives. Reuse the frozen residual for repeated IDs.",
+      "complexity": "O(m) time and O(1) auxiliary space for m entries, excluding new weights.",
+      "follow": "Compare against a dense implementation and discuss lazy regularization of untouched features.",
+      "solution": "import math\n\ndef train_step(weights, bias, features, label, lr):\n    z = bias + sum(weights.get(i,0)*x for i,x in features)\n    e = math.exp(-abs(z))\n    p = 1/(1+e) if z >= 0 else e/(1+e)\n    step = lr*(p-label)\n    for i,x in features:\n        weights[i] = weights.get(i,0)-step*x\n    t = z if label == 0 else -z\n    return max(t,0)+math.log1p(e),bias-step\n",
+      "cases": [
+        {
+          "input": "w={}; loss,b=train_step(w,0,[('a',2),('a',1)],1,.1)\n(loss,b,w['a'])",
+          "expected": "(0.69314718,0.05,0.15)"
+        },
+        {
+          "input": "train_step({},1000,[],0,.5)",
+          "expected": "(1000,999.5)"
+        },
+        {
+          "input": "train_step({},-1000,[],1,1)",
+          "expected": "(1000,-999)"
+        },
+        {
+          "input": "w={1:3}; train_step(w,0,[(2,2)],0,1)\n[w[1],w[2]]",
+          "expected": "[3,-1]"
+        }
+      ],
+      "starter": "import math\n\ndef train_step(weights, bias, features, label, lr):\n    pass\n"
+    },
+    {
+      "id": 23,
+      "title": "One k-means iteration",
+      "topic": "ML fundamentals",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Broadcasting",
+      "prompt": "Given NumPy point rows X and initial centroid rows C, return (assignment indices, updated centroids) after one Lloyd iteration using squared Euclidean distance. Ties choose the earliest centroid. Keep empty centroids unchanged. Inputs are nonempty float arrays.",
+      "hints": [
+        "Insert a singleton dimension to compare every point to every center.",
+        "Choose nearest indices before any centroid is modified. Compute means only for occupied groups."
+      ],
+      "explanation": "Broadcasting produces a point-by-center distance matrix. The first argmin implements tie-breaking. A copy of the original centers handles empty clusters and prevents mutation from affecting the assignment phase.",
+      "complexity": "O(nkd) time and space with n points, k centers and d features.",
+      "follow": "Avoid the three-dimensional intermediate by expanding the squared distance algebraically.",
+      "solution": "import numpy as np\n\ndef kmeans_step(X, C):\n    dist = ((X[:,None,:]-C)**2).sum(axis=2)\n    ids = dist.argmin(axis=1)\n    updated = C.copy()\n    for j in range(len(C)):\n        subset = X[ids == j]\n        if len(subset):\n            updated[j] = subset.mean(axis=0)\n    return ids,updated\n",
+      "cases": [
+        {
+          "input": "kmeans_step(np.array([[0.],[2.],[9.]]),np.array([[0.],[10.]]))",
+          "expected": "([0,0,1],[[1],[9]])"
+        },
+        {
+          "input": "kmeans_step(np.array([[1.]]),np.array([[0.],[2.]]))",
+          "expected": "([0],[[1],[2]])"
+        },
+        {
+          "input": "kmeans_step(np.eye(2),np.zeros((1,2)))",
+          "expected": "([0,0],[[.5,.5]])"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef kmeans_step(X, C):\n    pass\n"
+    },
+    {
+      "id": 24,
+      "title": "Backprop through a two-layer network",
+      "topic": "ML fundamentals",
+      "difficulty": "Hard",
+      "minutes": 45,
+      "pattern": "Chain rule",
+      "prompt": "For NumPy arrays X [B,D], W [D,H], v [H] and y [B], predict ReLU(X @ W) @ v. Return (mean squared error, gradient of W, gradient of v). Use zero derivative at ReLU’s kink. No biases or automatic differentiation.",
+      "hints": [
+        "Start at the scalar loss. How many entries should the prediction derivative contain?",
+        "The upstream hidden derivative is an outer product. Gate it before multiplying by X.T."
+      ],
+      "explanation": "Cache pre-activations to identify active units. The loss derivative has a factor 2/B. The output weights see the activations transposed times this derivative. Propagate through v, mask inactive units and sum sample contributions with X.T.",
+      "complexity": "O(BDH) time, O(BH + B) auxiliary space excluding returned gradients.",
+      "follow": "Check one parameter numerically. Why should a finite-difference test avoid zero pre-activations?",
+      "solution": "import numpy as np\n\ndef backward(X, W, v, y):\n    z = X@W\n    h = np.maximum(z,0)\n    error = h@v-y\n    upstream = 2*error/len(X)\n    dz = upstream[:,None]*v*(z>0)\n    return np.mean(error**2), X.T@dz, h.T@upstream\n",
+      "cases": [
+        {
+          "input": "backward(np.eye(2),np.array([[2.],[-1.]]),np.array([2.]),np.array([1.,1.]))",
+          "expected": "(5,[[6],[0]],[6])"
+        },
+        {
+          "input": "backward(np.ones((1,1)),np.array([[0.,1.]]),np.array([4.,2.]),np.array([3.]))",
+          "expected": "(1,[[0,-4]],[0,-2])"
+        },
+        {
+          "input": "backward(np.array([[2.]]),np.array([[3.]]),np.array([1.]),np.array([6.]))",
+          "expected": "(0,[[0]],[0])"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef backward(X, W, v, y):\n    pass\n"
+    },
+    {
+      "id": 25,
+      "title": "Train a binary classifier",
+      "topic": "ML fundamentals",
+      "difficulty": "Hard",
+      "minutes": 45,
+      "pattern": "Training loop",
+      "prompt": "Train a logistic classifier with full-batch gradient descent on float NumPy X [N,D] and binary y [N]. Initialize weights and bias at zero. Return (weights, bias, list of mean binary losses before each update). Use a stable loss, update both parameters simultaneously and support zero steps. Inputs are nonempty.",
+      "hints": [
+        "Test one step on balanced labels. What should the bias gradient be?",
+        "Use logaddexp for softplus and compute the residual once per iteration. Divide both gradients by N."
+      ],
+      "explanation": "A stable log sigmoid is −logaddexp(0,−z). Exponentiating it gives probabilities without overflow. The residual is the gradient per logit, so matrix multiplication aggregates the weight gradient while its mean gives the bias gradient. Monitoring pre-step loss catches incorrect signs.",
+      "complexity": "O(steps·ND + D) time and O(N + D + steps) memory.",
+      "follow": "Build a split by entity, standardize using only training rows and compare against a majority baseline.",
+      "solution": "import numpy as np\n\ndef fit(X, y, lr, steps):\n    w = np.zeros(X.shape[1])\n    b = 0.\n    history = []\n    for _ in range(steps):\n        z = X@w+b\n        history.append(np.logaddexp(0,(1-2*y.astype(float))*z).mean())\n        residual = np.exp(-np.logaddexp(0,-z))-y\n        w -= lr*(X.T@residual)/len(X)\n        b -= lr*residual.mean()\n    return w,b,history\n",
+      "cases": [
+        {
+          "input": "fit(np.array([[-1.],[1.]]),np.array([0,1]),1,2)",
+          "expected": "([0.877540669],0,[0.69314718,0.474076984])"
+        },
+        {
+          "input": "fit(np.zeros((2,2)),np.array([1,1]),.2,1)",
+          "expected": "([0,0],.1,[0.69314718])"
+        },
+        {
+          "input": "fit(np.eye(2),np.array([1,0]),1,0)",
+          "expected": "([0,0],0,[])"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef fit(X, y, lr, steps):\n    pass\n"
+    },
+    {
+      "id": 26,
+      "title": "Best F1 threshold",
+      "topic": "Evaluation",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Sweep line",
+      "prompt": "Given nonempty equal-length score and binary label lists, predict positive when score ≥ threshold. Return (threshold, F1) maximizing F1 among observed scores, preferring the largest threshold on a tie. Use zero for an undefined F1.",
+      "hints": [
+        "How does the predicted-positive set change as you lower the threshold?",
+        "Process equal scores together. F1 equals twice true positives divided by predicted positives plus actual positives."
+      ],
+      "explanation": "Sort in descending order and maintain cumulative counts. A threshold can include an entire tie group or none of it. Scoring inside a group can invent an impossible operating point. Updating only for strict improvement keeps the highest threshold.",
+      "complexity": "O(n log n) time and O(n) space.",
+      "follow": "Which dataset should select the threshold, and which should report final performance?",
+      "solution": "from itertools import groupby\n\ndef best_f1(scores, labels):\n    rows = sorted(zip(scores,labels), reverse=True)\n    total = sum(labels)\n    tp = predicted = 0\n    best = -1\n    for threshold,group in groupby(rows, key=lambda x:x[0]):\n        for _,label in group:\n            tp += label\n            predicted += 1\n        f1 = 2*tp/(predicted+total)\n        if f1 > best:\n            choice,best = threshold,f1\n    return choice,best\n",
+      "cases": [
+        {
+          "input": "best_f1([.9,.8,.8,.1],[1,0,1,0])",
+          "expected": "(.8,.8)"
+        },
+        {
+          "input": "best_f1([1,1],[1,0])",
+          "expected": "(1,2/3)"
+        },
+        {
+          "input": "best_f1([2,4],[0,0])",
+          "expected": "(4,0)"
+        },
+        {
+          "input": "best_f1([4,3,2,1],[1,0,0,1])",
+          "expected": "(4,2/3)"
+        }
+      ],
+      "starter": "from itertools import groupby\n\ndef best_f1(scores, labels):\n    pass\n"
+    },
+    {
+      "id": 27,
+      "title": "ROC AUC with ties",
+      "topic": "Evaluation",
+      "difficulty": "Medium",
+      "minutes": 35,
+      "pattern": "Pair counting",
+      "prompt": "Return the probability that a random positive scores above a random negative, giving ties half credit. Inputs are finite scores and binary labels. Return None when either class is absent. Avoid enumerating pairs.",
+      "hints": [
+        "Scan from lowest score to highest and count negatives already passed.",
+        "Each positive wins against all strictly earlier negatives and half of its own group’s negatives."
+      ],
+      "explanation": "Group by exact score. Multiply each group’s positive count by its wins per positive. Only after scoring the group add its negatives to the running total. Divide by the total number of positive-negative pairs.",
+      "complexity": "O(n log n) time and O(n) space.",
+      "follow": "Why might AUC stay constant as the positive predictive value at a fixed threshold changes?",
+      "solution": "from itertools import groupby\n\ndef auc(scores, labels):\n    rows = sorted(zip(scores,labels))\n    neg = pos = wins = 0\n    for _,group in groupby(rows,key=lambda pair:pair[0]):\n        ys = [y for _,y in group]\n        p = sum(ys)\n        n = len(ys)-p\n        wins += p*(neg+n/2)\n        pos += p\n        neg += n\n    return wins/(pos*neg) if pos and neg else None\n",
+      "cases": [
+        {
+          "input": "auc([1,2,2,3],[0,0,1,1])",
+          "expected": ".875"
+        },
+        {
+          "input": "auc([2,1],[0,1])",
+          "expected": "0"
+        },
+        {
+          "input": "auc([3,3],[0,1])",
+          "expected": ".5"
+        },
+        {
+          "input": "auc([1],[1])",
+          "expected": "None"
+        }
+      ],
+      "starter": "from itertools import groupby\n\ndef auc(scores, labels):\n    pass\n"
+    },
+    {
+      "id": 28,
+      "title": "Calibration error",
+      "topic": "Evaluation",
+      "difficulty": "Easy",
+      "minutes": 20,
+      "pattern": "Binning",
+      "prompt": "Given nonempty probability and binary outcome lists, split [0,1] into b equal-width bins with left endpoints included. Place 1 in the final bin. Return the size-weighted average absolute gap between mean probability and positive rate within each occupied bin. b is positive.",
+      "hints": [
+        "Which endpoint would fall outside a naive integer bin index?",
+        "Sum p−y inside each bin. Apply the absolute value after grouping."
+      ],
+      "explanation": "The mean gap is the absolute residual sum divided by bin size. Weighting by bin frequency cancels that size. Empty bins contribute zero, and capping the index at b−1 includes a confident 1.",
+      "complexity": "O(n + b) time and O(b) space.",
+      "follow": "Show how coarser bins can hide two opposite calibration errors.",
+      "solution": "def ece(probs, labels, b):\n    totals = [0.]*b\n    for p,y in zip(probs,labels):\n        totals[min(int(p*b),b-1)] += p-y\n    return sum(map(abs,totals))/len(labels)\n",
+      "cases": [
+        {
+          "input": "ece([0,.25,.5,1],[0,1,1,1],2)",
+          "expected": ".3125"
+        },
+        {
+          "input": "ece([.1,.9],[1,0],1)",
+          "expected": "0"
+        },
+        {
+          "input": "ece([1,0],[0,1],3)",
+          "expected": "1"
+        },
+        {
+          "input": "ece([.5,.4],[1,0],2)",
+          "expected": ".45"
+        }
+      ],
+      "starter": "def ece(probs, labels, b):\n    pass\n"
+    },
+    {
+      "id": 29,
+      "title": "Find the worst slice",
+      "topic": "Evaluation",
+      "difficulty": "Easy",
+      "minutes": 20,
+      "pattern": "Error analysis",
+      "prompt": "Group (segment, binary truth, prediction) rows by string segment. Among groups with at least min_count rows, return the segment with highest error rate, breaking ties lexicographically. Return None if none qualify. min_count ≥ 1.",
+      "hints": [
+        "An error count alone favors large groups.",
+        "Rank by a pair consisting of negative error rate and segment name."
+      ],
+      "explanation": "Maintain total and incorrect counts for each segment. Remove tiny slices before comparison. A single minimum over eligible names applies both ordering rules with no sort.",
+      "complexity": "O(n) expected time, O(g) space for g groups.",
+      "follow": "How would uncertainty in tiny slices affect the decision to retrain?",
+      "solution": "from collections import Counter\n\ndef worst(rows, min_count):\n    n, errors = Counter(),Counter()\n    for name,y,p in rows:\n        n[name] += 1\n        errors[name] += y != p\n    valid = (s for s in n if n[s]>=min_count)\n    return min(valid,key=lambda s:(-errors[s]/n[s],s),default=None)\n",
+      "cases": [
+        {
+          "input": "worst([('a',1,0),('b',1,1),('b',0,1)],2)",
+          "expected": "'b'"
+        },
+        {
+          "input": "worst([('z',1,0),('b',0,1)],1)",
+          "expected": "'b'"
+        },
+        {
+          "input": "worst([],1)",
+          "expected": "None"
+        },
+        {
+          "input": "worst([('a',1,1),('b',1,0)],1)",
+          "expected": "'b'"
+        }
+      ],
+      "starter": "from collections import Counter\n\ndef worst(rows, min_count):\n    pass\n"
+    },
+    {
+      "id": 30,
+      "title": "Paired bootstrap interval",
+      "topic": "Evaluation",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Resampling",
+      "prompt": "Given equal nonempty NumPy arrays of per-example metric values a and b, and a two-dimensional integer array draws with one bootstrap index sample per row, return the 2.5th and 97.5th percentiles of resampled mean differences a−b. Use NumPy’s default linear percentile interpolation. Limit temporary memory to one sample plus its summaries.",
+      "hints": [
+        "The models saw the same examples. What must be shared during resampling?",
+        "Subtract before sampling. Each row supplies indices with replacement."
+      ],
+      "explanation": "A paired difference preserves covariance between the two models’ outcomes. Index the differences with each draw, including repeated indices, then compute percentiles across replicate means. Looping over draws bounds peak memory.",
+      "complexity": "O(n + r·m) expected time for r draws of length m, O(n + m + r) extra space.",
+      "follow": "If many rows come from the same user, what should the resampling unit be?",
+      "solution": "import numpy as np\n\ndef interval(a, b, draws):\n    diff = a.astype(float)-b\n    means = [diff[row].mean() for row in draws]\n    return np.percentile(means,[2.5,97.5])\n",
+      "cases": [
+        {
+          "input": "interval(np.array([1,0]),np.array([0,1]),np.array([[0,0],[1,1],[0,1]]))",
+          "expected": "[-.95,.95]"
+        },
+        {
+          "input": "interval(np.ones(2),np.ones(2),np.array([[1,0]]))",
+          "expected": "[0,0]"
+        },
+        {
+          "input": "interval(np.array([1,1]),np.array([0,1]),np.array([[0,0],[0,0]]))",
+          "expected": "[1,1]"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef interval(a, b, draws):\n    pass\n"
+    },
+    {
+      "id": 31,
+      "title": "Token-weighted gradient accumulation",
+      "topic": "Deep learning",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Training correctness",
+      "prompt": "Fix a training loop that averages microbatch means equally. Implement accumulate(step, masks). Each Boolean NumPy mask marks valid tokens. Call step(i) once per nonempty microbatch in order. It returns (mean token loss, NumPy mean gradient vector). Return the global token mean loss and gradient without retaining a list of gradients or mutating inputs. Return None for zero valid tokens.",
+      "hints": [
+        "Should a two-token microbatch contribute as much as an eight-token one?",
+        "Recover sums by multiplying each mean by its count, then divide once."
+      ],
+      "explanation": "Each valid token should have coefficient 1/N. Weighting the local mean by n_i/N cancels its local denominator. Skip empty masks before invoking step to avoid undefined means. In an autodiff loop, scale each mean loss by the same ratio before backward.",
+      "complexity": "O(tokens + batches·parameters) time outside step, O(parameters) space.",
+      "follow": "If workers average gradients and have unequal token counts, what scaling restores the global mean?",
+      "solution": "import numpy as np\n\ndef accumulate(step, masks):\n    count = total = 0\n    gradient = 0\n    for i,mask in enumerate(masks):\n        n = int(np.count_nonzero(mask))\n        if n:\n            loss,g = step(i)\n            total += loss*n\n            gradient = gradient + g*n\n            count += n\n    if count:\n        return total/count,gradient/count\n",
+      "cases": [
+        {
+          "input": "accumulate(lambda i:(i,np.array([1+2*i])),[np.ones(2,bool),np.ones(8,bool)])",
+          "expected": "(.8,[2.6])"
+        },
+        {
+          "input": "accumulate(lambda i:None,[np.zeros(3,bool)])",
+          "expected": "None"
+        },
+        {
+          "input": "accumulate(lambda i:{1:(3,np.array([2,4]))}[i],[np.zeros(2,bool),np.array([True,False])])",
+          "expected": "(3,[2,4])"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef accumulate(step, masks):\n    pass\n"
+    },
+    {
+      "id": 32,
+      "title": "Scalar reverse-mode autodiff",
+      "topic": "Deep learning",
+      "difficulty": "Hard",
+      "minutes": 45,
+      "pattern": "Computation graphs",
+      "prompt": "Build Value(data) with data, grad, +, * between Value objects and backward(). Compute derivatives of a scalar root for every reachable node. Reset reachable gradients on each backward call. Handle repeated operands and shared subgraphs. Use an iterative traversal.",
+      "hints": [
+        "A node’s gradient must collect contributions from every consumer before it propagates.",
+        "Build postorder with enter and exit markers. Keep duplicate operand edges even when nodes are visited once."
+      ],
+      "explanation": "Store each operand together with its local derivative. Reverse postorder places consumers before inputs. Seed the root with one and add each chain-rule contribution. For x*x the two edges both count even though x appears only once in the traversal.",
+      "complexity": "O(V + E) time and space.",
+      "follow": "What saved values would tensor multiplication require? Discuss broadcasting in backward.",
+      "solution": "class Value:\n    def __init__(self, data, edges=()):\n        self.data = data\n        self.edges = edges\n        self.grad = 0\n\n    def __add__(self, other):\n        return Value(self.data+other.data, [(self,1),(other,1)])\n\n    def __mul__(self, other):\n        return Value(self.data*other.data, [(self,other.data),(other,self.data)])\n\n    def backward(self):\n        stack = [(self,False)]\n        seen = set()\n        order = []\n        while stack:\n            node,done = stack.pop()\n            if done:\n                order.append(node)\n            elif node not in seen:\n                seen.add(node)\n                node.grad = 0\n                stack.append((node,True))\n                stack.extend((child,False) for child,_ in node.edges)\n        self.grad = 1\n        for node in reversed(order):\n            for child,weight in node.edges:\n                child.grad += weight*node.grad\n",
+      "cases": [
+        {
+          "input": "x=Value(3); a=x*x; y=a*a+a; y.backward()\n[y.data,x.grad,a.grad]",
+          "expected": "[90,114,19]"
+        },
+        {
+          "input": "x=Value(2); y=x+x; y.backward(); y.backward()\nx.grad",
+          "expected": "2"
+        },
+        {
+          "input": "x=Value(0); z=Value(-1); y=x*z; y.backward()\n[x.grad,z.grad,y.grad]",
+          "expected": "[-1,0,1]"
+        },
+        {
+          "input": "x=Value(1); y=sum([x]*1500,x); y.backward()\nx.grad",
+          "expected": "1501"
+        }
+      ],
+      "starter": "class Value:\n\n    def __init__(self, data):\n        pass\n\n    def __add__(self, other):\n        pass\n\n    def __mul__(self, other):\n        pass\n\n    def backward(self):\n        pass\n"
+    },
+    {
+      "id": 33,
+      "title": "Masked causal attention",
+      "topic": "Deep learning",
+      "difficulty": "Hard",
+      "minutes": 40,
+      "pattern": "Tensor shapes",
+      "prompt": "Implement single-head attention on Q,K [T,d], V [T,v] and valid [T] Boolean NumPy arrays. Use dot products divided by sqrt(d). A query attends only to valid keys up to and including itself. Invalid queries and fully masked rows return zeros. Use stable vectorized softmax.",
+      "hints": [
+        "Form a [T,T] Boolean mask combining causality with both validity axes.",
+        "Mask scores before finding maxima. Give all-masked rows a safe maximum and denominator."
+      ],
+      "explanation": "The lower triangle prevents future leakage. Replacing excluded logits with negative infinity makes their exponentials zero. For a fully masked row choose zero as the shift and one as the divisor, so no undefined subtraction or division occurs. Each remaining row is a convex combination of values.",
+      "complexity": "O(T²(d+v)) time, O(T²) working memory excluding output.",
+      "follow": "Process one new token against a KV cache. Which causal positions are legal?",
+      "solution": "import numpy as np\n\ndef attention(Q, K, V, valid):\n    scores = Q@K.T/np.sqrt(Q.shape[1])\n    mask = np.tril(valid[:,None] & valid[None,:])\n    scores = np.where(mask,scores,-np.inf)\n    active = mask.any(axis=1,keepdims=True)\n    shift = np.where(active,scores.max(axis=1,keepdims=True),0)\n    weights = np.exp(scores-shift)\n    weights /= np.where(active,weights.sum(axis=1,keepdims=True),1)\n    return weights@V\n",
+      "cases": [
+        {
+          "input": "attention(np.zeros((3,1)),np.ones((3,1)),np.array([[1],[3],[8]]),np.array([True,True,False]))",
+          "expected": "[[1],[2],[0]]"
+        },
+        {
+          "input": "attention(np.ones((2,1)),np.ones((2,1)),np.eye(2),np.array([False,False]))",
+          "expected": "[[0,0],[0,0]]"
+        },
+        {
+          "input": "attention(np.ones((2,1)),np.array([[0.],[1000.]]),np.eye(2),np.ones(2,bool))",
+          "expected": "[[1,0],[0,1]]"
+        },
+        {
+          "input": "attention(np.eye(2),np.eye(2),np.eye(2),np.ones(2,bool))",
+          "expected": "[[1,0],[.33023845,.66976155]]"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef attention(Q, K, V, valid):\n    pass\n"
+    },
+    {
+      "id": 34,
+      "title": "AdamW optimizer step",
+      "topic": "Deep learning",
+      "difficulty": "Medium",
+      "minutes": 35,
+      "pattern": "Optimization",
+      "prompt": "Given NumPy vectors w, gradient g, previous raw moments m and v, one-based step t, learning rate lr and decay, return (updated weights, new raw first moment, new raw second moment). Use β₁=.9, β₂=.999, ε=1e−8 outside the square root and decoupled decay. Preserve inputs.",
+      "hints": [
+        "Which moments are needed again next step?",
+        "Bias-correct only the update direction. Apply weight decay to the old weights separately."
+      ],
+      "explanation": "The raw moment recurrences start at zero and are biased toward zero at small t. Divide by 1−β**t for each estimate, normalize the first by the square root of the second, then apply a separate multiplicative shrinkage to w. Returning corrected moments would double-correct later steps.",
+      "complexity": "O(d) time and space.",
+      "follow": "What goes wrong if decay is added directly to g before computing moments?",
+      "solution": "import numpy as np\n\ndef adamw(w, g, m, v, t, lr, decay):\n    m = .9*m + .1*g\n    v = .999*v + .001*g*g\n    direction = (m/(1-.9**t))/(np.sqrt(v/(1-.999**t))+1e-8)\n    return w*(1-lr*decay)-lr*direction,m,v\n",
+      "cases": [
+        {
+          "input": "adamw(np.ones(2),np.array([2.,-2.]),np.zeros(2),np.zeros(2),1,.1,.1)",
+          "expected": "([.89,1.09],[.2,-.2],[.004,.004])"
+        },
+        {
+          "input": "adamw(np.ones(1),np.zeros(1),np.zeros(1),np.zeros(1),1,.5,.2)",
+          "expected": "([.9],[0],[0])"
+        },
+        {
+          "input": "adamw(np.ones(1),np.ones(1),np.array([.1]),np.array([.001]),2,.1,0)",
+          "expected": "([.9],[.19],[.001999])"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef adamw(w, g, m, v, t, lr, decay):\n    pass\n"
+    },
+    {
+      "id": 35,
+      "title": "Nucleus sampling",
+      "topic": "Deep learning",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Decoding",
+      "prompt": "Given a nonempty finite NumPy logit vector, positive temperature, 0 < p ≤ 1 and a fixed uniform draw u in [0,1), return an integer token ID. Sort by descending scaled logit then smaller ID. Retain the shortest prefix reaching probability p, renormalize it and choose the first cumulative mass strictly above u.",
+      "hints": [
+        "The token crossing the p threshold belongs in the nucleus.",
+        "Use a left search for the cutoff and a right search for the draw. Compute masses after subtracting the maximum."
+      ],
+      "explanation": "An unnormalized cumulative sum works for both searches. Multiply p by the total mass to find the crossing, then multiply u by the retained mass. These two boundaries have different inclusivity. Cap the final position to handle floating-point rounding.",
+      "complexity": "O(v log v) time, O(v) space.",
+      "follow": "How would top-k filtering interact with temperature and this cutoff?",
+      "solution": "import numpy as np\n\ndef nucleus(logits, temperature, p, u):\n    z = (logits.astype(float)-float(logits.max()))/temperature\n    ids = np.argsort(-z,kind='stable')\n    mass = np.cumsum(np.exp(z[ids]))\n    end = np.searchsorted(mass,p*mass[-1])\n    index = np.searchsorted(mass,u*mass[end],side='right')\n    return int(ids[min(index,end)])\n",
+      "cases": [
+        {
+          "input": "nucleus(np.zeros(4),1,.5,.5)",
+          "expected": "1"
+        },
+        {
+          "input": "nucleus(np.array([0.,1000.]),1,.9,.8)",
+          "expected": "1"
+        },
+        {
+          "input": "nucleus(np.array([1.,0.]),2,.7,.95)",
+          "expected": "1"
+        },
+        {
+          "input": "nucleus(np.array([1.,0.]),1,.7,.95)",
+          "expected": "0"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef nucleus(logits, temperature, p, u):\n    pass\n"
+    },
+    {
+      "id": 36,
+      "title": "Token-budget batching",
+      "topic": "ML systems",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Greedy batching",
+      "prompt": "Given a stream of positive integer sequence lengths and a positive budget, return a list of FIFO batches. Each batch must be the longest possible consecutive prefix whose maximum length times its size fits. Raise ValueError for any oversized sequence.",
+      "hints": [
+        "Adding a long request changes the padding cost of every earlier request.",
+        "Track the current maximum. Test the proposed new cost before appending."
+      ],
+      "explanation": "The padded cost never decreases when appending a request. At the first overflow no longer prefix can fit, so flush, reset the maximum and start a new batch with that request. Append the final batch only when nonempty.",
+      "complexity": "O(n) time, O(n) output including current batch.",
+      "follow": "Add a maximum wait with a fake clock. How do you flush a lone request without another arrival?",
+      "solution": "def batch_requests(lengths, budget):\n    batches = []\n    batch = []\n    longest = 0\n    for x in lengths:\n        if x > budget:\n            raise ValueError('Too long')\n        if max(longest,x)*(len(batch)+1) > budget:\n            batches.append(batch)\n            batch = []\n            longest = 0\n        batch.append(x)\n        longest = max(longest,x)\n    if batch:\n        batches.append(batch)\n    return batches\n",
+      "cases": [
+        {
+          "input": "batch_requests([3,5,2,2],10)",
+          "expected": "[[3,5],[2,2]]"
+        },
+        {
+          "input": "batch_requests([1,1,5,1],6)",
+          "expected": "[[1,1],[5],[1]]"
+        },
+        {
+          "input": "batch_requests([],2)",
+          "expected": "[]"
+        },
+        {
+          "input": "batch_requests([1,7],5)",
+          "expected": "raises ValueError"
+        }
+      ],
+      "starter": "def batch_requests(lengths, budget):\n    pass\n"
+    },
+    {
+      "id": 37,
+      "title": "Debug retried worker results",
+      "topic": "ML systems",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Idempotency",
+      "prompt": "The starter reducer double-counts retried deliveries. Rows are (job, shard, attempt, value) in arbitrary order. Only the highest integer attempt per (job,shard) counts. Exact duplicates may repeat, with no conflicting value at the same attempt. Return a dictionary of job totals.",
+      "hints": [
+        "Which identifier represents one logical contribution?",
+        "Reconcile attempts before aggregating, even when older attempts arrive last."
+      ],
+      "explanation": "Pair each job with its shard so equally named shards from different jobs stay separate. Replacing a stored contribution only on a higher attempt makes reordering and replay harmless. Aggregate once after reconciliation.",
+      "complexity": "O(n) expected time, O(s) space for s job-shard pairs.",
+      "follow": "How would you emit incremental totals and survive a crash between updating state and acknowledging a message?",
+      "solution": "from collections import defaultdict\n\ndef reduce_results(rows):\n    latest = {}\n    for job,shard,attempt,value in rows:\n        key = job,shard\n        if key not in latest or attempt > latest[key][0]:\n            latest[key] = attempt,value\n    totals = defaultdict(int)\n    for (job,shard),(_,value) in latest.items():\n        totals[job] += value\n    return dict(totals)\n",
+      "cases": [
+        {
+          "input": "reduce_results([('a',0,2,5),('a',0,1,8),('a',1,1,2)])",
+          "expected": "{'a':7}"
+        },
+        {
+          "input": "reduce_results([(1,0,1,3),(1,0,1,3),(2,0,1,9)])",
+          "expected": "{1:3,2:9}"
+        },
+        {
+          "input": "reduce_results([])",
+          "expected": "{}"
+        },
+        {
+          "input": "reduce_results([(1,0,1,8),(1,0,2,-1)])",
+          "expected": "{1:-1}"
+        }
+      ],
+      "starter": "from collections import defaultdict\n\ndef reduce_results(rows):\n    totals = defaultdict(int)\n    for job, shard, attempt, value in rows:\n        totals[job] += value\n    return dict(totals)\n"
+    },
+    {
+      "id": 38,
+      "title": "Detect collective divergence",
+      "topic": "ML systems",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Distributed debugging",
+      "prompt": "Each rank logs a list of collective signatures in call order. All ranks should execute the same sequence. Return the earliest zero-based position where any rank disagrees or ends early, or None if aligned. An empty set of ranks is aligned. Signatures can include None.",
+      "hints": [
+        "What information disappears if you use ordinary zip?",
+        "Zip to the longest sequence with a unique sentinel and compare each column to its first entry."
+      ],
+      "explanation": "A collective needs participation from every rank at the same step. A unique padding object distinguishes a missing call from a legitimate signature. Returning at the first disagreement localizes the earliest cause, before downstream timeouts.",
+      "complexity": "O(r·t) time for r ranks up to t steps examined and O(r) working space.",
+      "follow": "Which fields would you log to distinguish a shape mismatch from a skipped gradient reduction?",
+      "solution": "from itertools import zip_longest\n\ndef divergence(traces):\n    for i,calls in enumerate(zip_longest(*traces,fillvalue=object())):\n        if any(x != calls[0] for x in calls):\n            return i\n    return None\n",
+      "cases": [
+        {
+          "input": "divergence([['sum','gather'],['sum'],['sum','gather']])",
+          "expected": "1"
+        },
+        {
+          "input": "divergence([[None],[]])",
+          "expected": "0"
+        },
+        {
+          "input": "divergence([['a'],['a']])",
+          "expected": "None"
+        },
+        {
+          "input": "divergence([])",
+          "expected": "None"
+        },
+        {
+          "input": "divergence([[1,2],[1,3]])",
+          "expected": "1"
+        }
+      ],
+      "starter": "from itertools import zip_longest\n\ndef divergence(traces):\n    pass\n"
+    },
+    {
+      "id": 39,
+      "title": "Debug an asynchronous task queue",
+      "topic": "ML systems",
+      "difficulty": "Hard",
+      "minutes": 45,
+      "pattern": "Concurrency",
+      "prompt": "Fix the starter’s serial execution. Implement async bounded_map(fn, items, limit) returning results in input order. fn is asynchronous. Run up to limit calls concurrently, filling available slots while work remains. limit is positive. On any failure cancel and await unfinished work, then re-raise the original exception. Inputs are finite lists. Tests run in an async context.",
+      "hints": [
+        "Separate result ordering from completion ordering.",
+        "Share an enumerated iterator among a bounded number of worker coroutines. Gather their tasks inside a cleanup boundary."
+      ],
+      "explanation": "Each worker claims an index before yielding control, so a single event loop cannot assign that index twice. Writing to fixed slots preserves order. A finally block cancels remaining workers and drains exceptions even if the parent is cancelled. Plain gather alone can leave sibling tasks running after a failure.",
+      "complexity": "O(n + limit) storage including results, at most min(n,limit) worker tasks and n calls.",
+      "follow": "How would you add backpressure for an unbounded asynchronous producer?",
+      "solution": "import asyncio\n\nasync def bounded_map(fn, items, limit):\n    pending = iter(enumerate(items))\n    results = [None]*len(items)\n    async def worker():\n        for i,item in pending:\n            results[i] = await fn(item)\n    tasks = [asyncio.create_task(worker()) for _ in range(min(limit,len(items)))]\n    try:\n        await asyncio.gather(*tasks)\n    finally:\n        for task in tasks:\n            task.cancel()\n        await asyncio.gather(*tasks,return_exceptions=True)\n    return results\n",
+      "cases": [
+        {
+          "input": "await bounded_map(lambda x: asyncio.sleep(0,result=x*x),[3,1,2],2)",
+          "expected": "[9,1,4]"
+        },
+        {
+          "input": "state=[0,0]\nasync def probe(x):\n    state[0]+=1\n    state[1]=max(state)\n    await asyncio.sleep(0)\n    state[0]-=1\nawait bounded_map(probe,list(range(8)),3)\nstate",
+          "expected": "[0,3]"
+        },
+        {
+          "input": "await bounded_map(None,[],3)",
+          "expected": "[]"
+        },
+        {
+          "input": "events=[]\nasync def fail(x):\n    if x == 0:\n        await asyncio.sleep(0)\n        raise ValueError('boom')\n    try:\n        await asyncio.Event().wait()\n    finally:\n        events.append(x)\ntry:\n    await bounded_map(fail,[0,1],2)\nexcept ValueError:\n    events.append('raised')\nevents",
+          "expected": "[1,'raised']"
+        }
+      ],
+      "starter": "import asyncio\n\nasync def bounded_map(fn, items, limit):\n    return [await fn(item) for item in items]\n"
+    },
+    {
+      "id": 40,
+      "title": "Sliding request limiter",
+      "topic": "ML systems",
+      "difficulty": "Medium",
+      "minutes": 25,
+      "pattern": "Streaming state",
+      "prompt": "Input rows (time,user) are in nondecreasing time order. Allow at most limit accepted requests per user in (time−window,time], processing ties in arrival order. Return a Boolean decision per row. limit ≥ 0 and window > 0. Rejections do not extend the window.",
+      "hints": [
+        "Which previous timestamps should influence a new decision?",
+        "Keep a queue of accepted timestamps per user. Expire timestamps at or before the left boundary."
+      ],
+      "explanation": "The queue stays ordered by arrival time, so expired entries form a prefix. After eviction its length is exactly the number of earlier accepted requests still in the window. Append only after a successful check.",
+      "complexity": "O(n) expected time, O(users·(limit+1)) working memory.",
+      "follow": "What race occurs when two servers check the same user simultaneously? Describe an atomic update.",
+      "solution": "from collections import defaultdict, deque\n\ndef allow(rows, limit, window):\n    history = defaultdict(deque)\n    result = []\n    for t,user in rows:\n        queue = history[user]\n        while queue and queue[0] <= t-window:\n            queue.popleft()\n        accepted = len(queue) < limit\n        if accepted:\n            queue.append(t)\n        result.append(accepted)\n    return result\n",
+      "cases": [
+        {
+          "input": "allow([(0,'a'),(2,'a'),(5,'a')],1,5)",
+          "expected": "[True,False,True]"
+        },
+        {
+          "input": "allow([(1,1),(1,2),(1,1),(1,1)],2,2)",
+          "expected": "[True,True,True,False]"
+        },
+        {
+          "input": "allow([(2,1)],0,5)",
+          "expected": "[False]"
+        },
+        {
+          "input": "allow([],5,2)",
+          "expected": "[]"
+        }
+      ],
+      "starter": "from collections import defaultdict, deque\n\ndef allow(rows, limit, window):\n    pass\n"
+    },
+    {
+      "id": 41,
+      "title": "One byte-pair merge",
+      "topic": "Language models",
+      "difficulty": "Medium",
+      "minutes": 25,
+      "pattern": "Tokenization",
+      "prompt": "Each sentence is a list of integer tokens. Find the most common adjacent pair across sentences, counting overlapping occurrences but never crossing boundaries. Break ties by lexicographically smallest pair. Replace nonoverlapping matches from left to right with fresh integer new_id. Return (pair, new sentences) or (None, unchanged sentences) if no pair exists.",
+      "hints": [
+        "Counting occurrences and consuming a match use different strides.",
+        "Count zip(row, row[1:]) for every row. Advance by two only when emitting the new ID."
+      ],
+      "explanation": "A single pass over adjacent pairs measures frequencies before any replacement. Choosing by negative count then pair fixes ties. Re-scan each sentence independently so a token consumed by one merge cannot participate twice.",
+      "complexity": "O(n + s) expected time and space for n tokens and s sentences.",
+      "follow": "For thousands of merges, how could a linked list and an inverted occurrence index reduce rescanning?",
+      "solution": "from collections import Counter\n\ndef merge_pair(sentences, new_id):\n    counts = Counter(pair for row in sentences for pair in zip(row,row[1:]))\n    if not counts:\n        return None,sentences\n    pair = min(counts,key=lambda p:(-counts[p],p))\n    result = []\n    for row in sentences:\n        out = []\n        i = 0\n        while i < len(row):\n            if tuple(row[i:i+2]) == pair:\n                out.append(new_id)\n                i += 2\n            else:\n                out.append(row[i])\n                i += 1\n        result.append(out)\n    return pair,result\n",
+      "cases": [
+        {
+          "input": "merge_pair([[1,1,1],[2,1]],9)",
+          "expected": "((1,1),[[9,1],[2,1]])"
+        },
+        {
+          "input": "merge_pair([[2,1],[1,2]],5)",
+          "expected": "((1,2),[[2,1],[5]])"
+        },
+        {
+          "input": "merge_pair([[1],[],[2]],8)",
+          "expected": "(None,[[1],[],[2]])"
+        },
+        {
+          "input": "merge_pair([[1,2,1,2]],3)",
+          "expected": "((1,2),[[3,3]])"
+        }
+      ],
+      "starter": "from collections import Counter\n\ndef merge_pair(sentences, new_id):\n    pass\n"
+    },
+    {
+      "id": 42,
+      "title": "Incremental KV cache",
+      "topic": "Language models",
+      "difficulty": "Hard",
+      "minutes": 40,
+      "pattern": "Autoregressive decoding",
+      "prompt": "Given new query, key and value vectors q,k,v of width d and preallocated float NumPy buffers K,V [capacity,d] with valid rows [0,t), write the new key and value at t. Return the current single-head attention output using all rows through t with logits q·key / sqrt(d). Ignore stale suffix rows, preserve every other row, and raise IndexError for an invalid slot before writing.",
+      "hints": [
+        "Which buffer slice represents the causal prefix for this query?",
+        "Append in place. Multiply only K[:t+1] by the query and normalize scores stably."
+      ],
+      "explanation": "Past projections are fixed during causal inference. Reusing them leaves one matrix-vector product for scores and a weighted sum for the output. Restrict both products to the occupied prefix or stale rows from earlier requests can influence decoding.",
+      "complexity": "O((t+1)d) time and O(t+d) temporary space in addition to the buffers.",
+      "follow": "Compare every decoded token against full causal attention. What changes for sliding-window attention?",
+      "solution": "import numpy as np\n\ndef decode(q, k, v, K, V, t):\n    if not 0 <= t < len(K):\n        raise IndexError(t)\n    K[t] = k\n    V[t] = v\n    scores = K[:t+1]@q/np.sqrt(len(q))\n    mass = np.exp(scores-scores.max())\n    return (mass/mass.sum())@V[:t+1]\n",
+      "cases": [
+        {
+          "input": "K=np.zeros((3,1)); V=np.array([[2.],[0.],[99.]])\ndecode(np.ones(1),np.zeros(1),np.array([4.]),K,V,1)",
+          "expected": "[3]"
+        },
+        {
+          "input": "K=np.zeros((2,1)); V=np.zeros((2,1)); out=decode(np.ones(1),np.array([1000.]),np.array([2.]),K,V,0)\n(out,K,V)",
+          "expected": "([2],[[1000],[0]],[[2],[0]])"
+        },
+        {
+          "input": "decode(np.ones(1),np.ones(1),np.ones(1),np.eye(1),np.eye(1),-1)",
+          "expected": "raises IndexError"
+        },
+        {
+          "input": "decode(np.ones(2),np.ones(2),np.ones(2),np.eye(2),np.zeros((2,2)),1)",
+          "expected": "[.66976155,.66976155]"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef decode(q, k, v, K, V, t):\n    pass\n"
+    },
+    {
+      "id": 43,
+      "title": "Layer normalization",
+      "topic": "Language models",
+      "difficulty": "Easy",
+      "minutes": 20,
+      "pattern": "Reduction axes",
+      "prompt": "Normalize a NumPy tensor X of shape [...,d] independently over the last axis, using population variance and positive eps inside the square root. Then apply trainable vectors gamma and beta of length d as scale and shift. Preserve input shape.",
+      "hints": [
+        "Which axes can have unrelated batch statistics?",
+        "Keep reduced axes of size one. Scale and shift only after normalization."
+      ],
+      "explanation": "Subtract the mean for each token independently and average the squared deviations along that same feature axis. The epsilon term keeps constant tokens finite, mapping them to beta. Broadcasting applies the same affine parameters at every position.",
+      "complexity": "O(n) time and space for n elements.",
+      "follow": "How do the invariances and implementation change for RMS normalization?",
+      "solution": "import numpy as np\n\ndef layer_norm(X, gamma, beta, eps):\n    centered = X-X.mean(axis=-1,keepdims=True)\n    var = np.mean(centered**2,axis=-1,keepdims=True)\n    return gamma*centered/np.sqrt(var+eps)+beta\n",
+      "cases": [
+        {
+          "input": "layer_norm(np.array([[1.,3.],[5.,5.]]),np.ones(2),np.zeros(2),3)",
+          "expected": "[[-.5,.5],[0,0]]"
+        },
+        {
+          "input": "layer_norm(np.ones((1,2,1)),np.array([4.]),np.array([2.]),.1)",
+          "expected": "[[[2],[2]]]"
+        },
+        {
+          "input": "layer_norm(np.array([2.,4.]),np.array([2.,3.]),np.array([1.,1.]),3)",
+          "expected": "[0,2.5]"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef layer_norm(X, gamma, beta, eps):\n    pass\n"
+    },
+    {
+      "id": 44,
+      "title": "Sequence log probabilities",
+      "topic": "Language models",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Teacher forcing",
+      "prompt": "NumPy logits [B,T,V] at position t predict token IDs [B,T] at t+1. A Boolean mask [B,T] identifies target positions to score. Return each sequence’s total log probability of selected targets with a predecessor. All IDs are valid. Ignore position zero even when selected. Support T=1.",
+      "hints": [
+        "Which first and last positions have no counterpart?",
+        "Pair logits[:, :-1] with ids[:, 1:] and shift the target mask the same way."
+      ],
+      "explanation": "Teacher forcing provides the true preceding context. Compute stable log probabilities using a vocabulary-axis maximum and gather the actual next token. Zero out unselected targets and sum over time. An empty shifted sequence contributes zero.",
+      "complexity": "O(BTV) time and space.",
+      "follow": "Turn totals into corpus perplexity. Why can averaging per-sequence perplexity mislead?",
+      "solution": "import numpy as np\n\ndef sequence_scores(logits, ids, mask):\n    z = logits[:,:-1]\n    z = z-z.max(axis=-1,keepdims=True)\n    chosen = np.take_along_axis(z,ids[:,1:,None],axis=2)[:,:,0]\n    logp = chosen-np.log(np.exp(z).sum(axis=-1))\n    return np.where(mask[:,1:],logp,0).sum(axis=1)\n",
+      "cases": [
+        {
+          "input": "sequence_scores(np.zeros((1,3,2)),np.array([[0,1,1]]),np.ones((1,3),bool))",
+          "expected": "[-1.38629436]"
+        },
+        {
+          "input": "sequence_scores(np.zeros((2,1,2)),np.zeros((2,1),int),np.ones((2,1),bool))",
+          "expected": "[0,0]"
+        },
+        {
+          "input": "sequence_scores(np.array([[[1000.,0.],[0.,1.],[1.,2.]]]),np.array([[0,1,0]]),np.array([[False,True,False]]))",
+          "expected": "[-1000]"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef sequence_scores(logits, ids, mask):\n    pass\n"
+    },
+    {
+      "id": 45,
+      "title": "Clipped policy objective",
+      "topic": "Language models",
+      "difficulty": "Medium",
+      "minutes": 35,
+      "pattern": "Reinforcement learning",
+      "prompt": "Given equal-length NumPy vectors of new and old action log probabilities, fixed advantages and a Boolean mask, return the negative mean clipped surrogate over valid entries. Each surrogate is min(r·A, clip(r,1−eps,1+eps)·A), with r = new probability / old probability. Assume finite log differences within ±30 and 0 < eps < 1. Return 0.0 if all entries are masked.",
+      "hints": [
+        "How do you form a probability ratio from log probabilities?",
+        "Multiply both candidate ratios by the signed advantage before taking the minimum."
+      ],
+      "explanation": "Exponentiating the log difference gives the ratio. For a negative advantage, multiplying reverses order, so clipping the ratio first and always using that value would remove a penalty for making a bad action more likely. Mask before averaging to avoid diluting the loss with padding.",
+      "complexity": "O(n) time and space.",
+      "follow": "Which examples have zero policy gradient because of clipping? Explain both advantage signs.",
+      "solution": "import numpy as np\n\ndef policy_loss(new, old, advantages, mask, eps):\n    if not mask.any():\n        return 0.\n    ratio = np.exp(new[mask]-old[mask])\n    a = advantages[mask]\n    clipped = np.clip(ratio,1-eps,1+eps)\n    return -np.minimum(ratio*a,clipped*a).mean()\n",
+      "cases": [
+        {
+          "input": "policy_loss(np.log([.8,.8]),np.log([.4,.4]),np.array([1.,-1.]),np.ones(2,bool),.2)",
+          "expected": ".4"
+        },
+        {
+          "input": "policy_loss(np.log([.2,.2]),np.log([.4,.4]),np.array([-2.,4.]),np.array([True,False]),.2)",
+          "expected": "1.6"
+        },
+        {
+          "input": "policy_loss(np.zeros(1),np.zeros(1),np.ones(1),np.zeros(1,bool),.2)",
+          "expected": "0"
+        }
+      ],
+      "starter": "import numpy as np\n\ndef policy_loss(new, old, advantages, mask, eps):\n    pass\n"
+    },
+    {
+      "id": 46,
+      "title": "Uniform stream sample",
+      "topic": "Python patterns",
+      "difficulty": "Medium",
+      "minutes": 25,
+      "pattern": "Reservoir sampling",
+      "prompt": "Return a uniform sample without replacement of up to k items from a one-pass iterable, using O(k) space. k ≥ 0. Keep the first k in order. For each later item at zero-based position i draw j = rng.randrange(i+1) once and replace slot j iff j < k. For k=0 return immediately.",
+      "hints": [
+        "How likely should the newest item be to enter the sample?",
+        "Fill the reservoir first. Include the current index in the random draw."
+      ],
+      "explanation": "The new item enters with probability k/(i+1). Each earlier item was present with probability k/i and survives with probability i/(i+1), yielding the same inclusion rate. Uniform replacement also preserves symmetry across subsets.",
+      "complexity": "O(n) time, O(k) space.",
+      "follow": "Prove uniformity over entire k-element subsets, then discuss merging independent worker samples.",
+      "solution": "def sample(stream, k, rng):\n    result = []\n    if k == 0:\n        return result\n    for i,x in enumerate(stream):\n        if i < k:\n            result.append(x)\n        else:\n            j = rng.randrange(i+1)\n            if j < k:\n                result[j] = x\n    return result\n",
+      "cases": [
+        {
+          "input": "import random\nsample(iter([1,2,3,4]),2,random.Random(0))",
+          "expected": "[1,3]"
+        },
+        {
+          "input": "sample(iter([2]),3,None)",
+          "expected": "[2]"
+        },
+        {
+          "input": "sample(iter([1]),0,None)",
+          "expected": "[]"
+        },
+        {
+          "input": "r=type('R',(),{'randrange':lambda self,n:n-1})()\nsample(range(6),2,r)",
+          "expected": "[0,1]"
+        }
+      ],
+      "starter": "def sample(stream, k, rng):\n    pass\n"
+    },
+    {
+      "id": 47,
+      "title": "Count target-sum windows",
+      "topic": "Python patterns",
+      "difficulty": "Medium",
+      "minutes": 25,
+      "pattern": "Prefix counts",
+      "prompt": "Given signed integer changes in a metric, count nonempty contiguous windows summing to target. Include overlapping windows and repeated zeros. Aim for linear time.",
+      "hints": [
+        "The difference between two prefix sums is a window sum.",
+        "Before inserting the current prefix s, count prior prefixes equal to s−target. Seed zero once."
+      ],
+      "explanation": "Every earlier prefix with the required value gives a distinct start. Count frequencies so repeats contribute separately. Querying before inserting excludes the empty window when the target is zero. Negative changes invalidate a simple shrinking-window strategy.",
+      "complexity": "O(n) expected time and O(n) space.",
+      "follow": "Return the longest qualifying window using one stored index per prefix.",
+      "solution": "from collections import Counter\n\ndef windows(changes, target):\n    seen = Counter({0:1})\n    prefix = total = 0\n    for x in changes:\n        prefix += x\n        total += seen[prefix-target]\n        seen[prefix] += 1\n    return total\n",
+      "cases": [
+        {
+          "input": "windows([1,-1,1],1)",
+          "expected": "3"
+        },
+        {
+          "input": "windows([0,0,0],0)",
+          "expected": "6"
+        },
+        {
+          "input": "windows([],5)",
+          "expected": "0"
+        },
+        {
+          "input": "windows([2,3,4],5)",
+          "expected": "1"
+        }
+      ],
+      "starter": "from collections import Counter\n\ndef windows(changes, target):\n    pass\n"
+    },
+    {
+      "id": 48,
+      "title": "Longest diverse token span",
+      "topic": "Python patterns",
+      "difficulty": "Medium",
+      "minutes": 25,
+      "pattern": "Two pointers",
+      "prompt": "Return the length of the longest contiguous span with at most k distinct token IDs. k is nonnegative. Input is a list and may be empty. Target O(n) expected time.",
+      "hints": [
+        "How can you update the current vocabulary without rescanning a span?",
+        "Track counts. Shrink from the left until at most k positive counts remain."
+      ],
+      "explanation": "After extending right, the shortest necessary leftward removal yields the longest valid span ending there. An earlier left boundary that already violated the limit can never become valid by adding tokens. Both endpoints advance at most n times.",
+      "complexity": "O(n) expected time, O(k+1) space.",
+      "follow": "Return the earliest maximizing span as half-open indices.",
+      "solution": "from collections import Counter\n\ndef span(tokens, k):\n    counts = Counter()\n    left = best = 0\n    for right,x in enumerate(tokens):\n        counts[x] += 1\n        while len(counts)>k:\n            y = tokens[left]\n            counts[y] -= 1\n            if not counts[y]:\n                del counts[y]\n            left += 1\n        best = max(best,right-left+1)\n    return best\n",
+      "cases": [
+        {
+          "input": "span([1,2,1,3,3,3],2)",
+          "expected": "4"
+        },
+        {
+          "input": "span([1,2],0)",
+          "expected": "0"
+        },
+        {
+          "input": "span([],2)",
+          "expected": "0"
+        },
+        {
+          "input": "span([1,1,2,2,1],2)",
+          "expected": "5"
+        }
+      ],
+      "starter": "from collections import Counter\n\ndef span(tokens, k):\n    pass\n"
+    },
+    {
+      "id": 49,
+      "title": "Longest vocabulary match",
+      "topic": "Python patterns",
+      "difficulty": "Medium",
+      "minutes": 30,
+      "pattern": "Trie",
+      "prompt": "Build Vocabulary(words) from nonempty strings. longest(text, start) returns the longest vocabulary word beginning at that zero-based position or None. start ranges from zero through len(text). Query time should depend on the matched prefix length, independent of vocabulary size.",
+      "hints": [
+        "Which prefixes can share nodes?",
+        "Mark complete words separately from internal prefixes. Keep the last terminal seen."
+      ],
+      "explanation": "Insert a character path for each word. A terminal marker distinguishes an accepted prefix from a path that only leads to longer words. Stop at the first missing edge and return the most recent complete word. A stored word reference avoids repeated substring copies.",
+      "complexity": "O(total characters) build time and storage, O(prefix length + 1) expected query time.",
+      "follow": "Use this structure for greedy tokenization. Give a vocabulary where greediness prevents a complete segmentation.",
+      "solution": "class Vocabulary:\n    def __init__(self, words):\n        self.root = {}\n        for word in words:\n            node = self.root\n            for char in word:\n                node = node.setdefault(char,{})\n            node[None] = word\n\n    def longest(self, text, start):\n        node = self.root\n        best = None\n        for i in range(start,len(text)):\n            node = node.get(text[i])\n            if node is None:\n                break\n            best = node.get(None,best)\n        return best\n",
+      "cases": [
+        {
+          "input": "Vocabulary(['a','ab','abc']).longest('xabc!',1)",
+          "expected": "'abc'"
+        },
+        {
+          "input": "Vocabulary(['a','abc']).longest('abx',0)",
+          "expected": "'a'"
+        },
+        {
+          "input": "Vocabulary(['abc']).longest('ab',0)",
+          "expected": "None"
+        },
+        {
+          "input": "Vocabulary([]).longest('',0)",
+          "expected": "None"
+        }
+      ],
+      "starter": "class Vocabulary:\n\n    def __init__(self, words):\n        pass\n\n    def longest(self, text, start):\n        pass\n"
+    },
+    {
+      "id": 50,
+      "title": "Route a model request",
+      "topic": "Python patterns",
+      "difficulty": "Medium",
+      "minutes": 35,
+      "pattern": "Shortest paths",
+      "prompt": "Given n servers numbered 0 through n−1 and directed (source,destination,latency) edges with nonnegative integer weights, return the minimum total latency from start to goal or None when unreachable. Repeated edges are allowed.",
+      "hints": [
+        "Fewest hops may give high total latency. Which candidate should you expand next?",
+        "Keep a heap ordered by total distance and ignore obsolete entries."
+      ],
+      "explanation": "When a minimum current distance leaves the heap, every alternative through an unsettled vertex is at least as expensive because edges are nonnegative. Relax outgoing edges only on strict improvement. Early exit is safe when the goal is popped, not when it is first discovered.",
+      "complexity": "O(n + E log(E+1)) time, O(n + E) space using lazy deletion.",
+      "follow": "Reconstruct the path. How would you handle multiple interchangeable source servers?",
+      "solution": "import heapq\n\ndef latency(n, edges, start, goal):\n    adj = [[] for _ in range(n)]\n    for a,b,w in edges:\n        adj[a].append((b,w))\n    dist = [float('inf')]*n\n    dist[start] = 0\n    queue = [(0,start)]\n    while queue:\n        cost,node = heapq.heappop(queue)\n        if cost != dist[node]:\n            continue\n        if node == goal:\n            return cost\n        for child,w in adj[node]:\n            if cost+w < dist[child]:\n                dist[child] = cost+w\n                heapq.heappush(queue,(cost+w,child))\n    return None\n",
+      "cases": [
+        {
+          "input": "latency(3,[(0,2,9),(0,1,2),(1,2,3)],0,2)",
+          "expected": "5"
+        },
+        {
+          "input": "latency(2,[(1,0,1)],0,1)",
+          "expected": "None"
+        },
+        {
+          "input": "latency(1,[],0,0)",
+          "expected": "0"
+        },
+        {
+          "input": "latency(2,[(0,1,2),(0,1,0)],0,1)",
+          "expected": "0"
+        }
+      ],
+      "starter": "import heapq\n\ndef latency(n, edges, start, goal):\n    pass\n"
+    }
+  ],
+  "plans": [
+    [
+      "First five",
+      "Start with one exercise each in retrieval, arrays, metrics, sampling and serving.",
+      [
+        1,
+        21,
+        26,
+        13,
+        36
+      ]
+    ],
+    [
+      "Research engineer",
+      "Build up from stable math to training loops, transformers and distributed debugging.",
+      [
+        21,
+        24,
+        31,
+        32,
+        34,
+        33,
+        35,
+        12,
+        14,
+        30,
+        38,
+        39
+      ]
+    ],
+    [
+      "ML engineer",
+      "Build a data pipeline, train and measure a classifier, then serve ranked results.",
+      [
+        15,
+        11,
+        22,
+        25,
+        26,
+        27,
+        28,
+        29,
+        16,
+        18,
+        19,
+        20,
+        36,
+        40
+      ]
+    ],
+    [
+      "Python coding screen",
+      "Practice core algorithms and stateful APIs under a time limit.",
+      [
+        3,
+        9,
+        47,
+        48,
+        5,
+        2,
+        4,
+        1,
+        6,
+        10,
+        7,
+        8,
+        17,
+        37,
+        46,
+        49,
+        50
+      ]
+    ],
+    [
+      "Language model engineer",
+      "Implement tokenization, normalization, attention, decoding, scoring and an RL objective.",
+      [
+        41,
+        43,
+        33,
+        42,
+        35,
+        44,
+        45
+      ]
+    ],
+    [
+      "Mock interview loop",
+      "Four rounds covering data structures, debugging, candidate retrieval and classifier training. Reserve the end of each hour for tests and discussion.",
+      [
+        4,
+        39,
+        20,
+        25
+      ]
+    ]
+  ]
+}
