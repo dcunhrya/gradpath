@@ -428,7 +428,9 @@ function App() {
   const [dark, setDark] = useState(
     () => localStorage.getItem("gradpath.theme") === "dark",
   );
-  const [filters, setFilters] = useState({});
+  const libraryFilters = useState({});
+  const bookmarkFilters = useState({});
+  const [filters, setFilters] = route === "saved" ? bookmarkFilters : libraryFilters;
   const [warning, warn] = useState(false);
   useEffect(() => {
     const navigate = () => {
