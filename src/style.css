@@ -908,3 +908,303 @@ pre b {
     padding: 14px;
   }
 }
+
+.tools .syncButton {
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 36px;
+  background: var(--wash);
+  white-space: nowrap;
+}
+.tools .syncButton svg {
+  width: 16px;
+  color: var(--green);
+}
+.account {
+  position: relative;
+}
+.accountMenu {
+  position: absolute;
+  right: 0;
+  top: 43px;
+  z-index: 8;
+  width: 285px;
+  padding: 18px;
+  max-height: 75vh;
+  overflow: auto;
+  box-shadow: 0 9px 30px #28201722;
+}
+.tools .accountMenu button {
+  border: 0;
+  padding: 0;
+  margin: 14px 0;
+  height: auto;
+}
+.accountMenu p {
+  margin: 12px 0;
+  line-height: 1.5;
+}
+.study,
+.quiz {
+  padding: 32px 0;
+}
+.studyTop,
+.studyBody,
+.lessonFoot,
+.quiz .meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.studyTop h1 {
+  font-size: 34px;
+}
+.studyTop p {
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.subjects {
+  border-bottom: 1px solid var(--line);
+  height: 56px;
+  margin: 20px 0;
+  white-space: nowrap;
+  overflow: auto;
+}
+.subjects .on:after {
+  bottom: 0;
+}
+.studyBody {
+  align-items: flex-start;
+  gap: 28px;
+}
+.lessonMenu {
+  width: 294px;
+}
+.lessonMenu a {
+  border-radius: 8px;
+  padding: 14px 10px;
+  line-height: 1.4;
+  font-weight: 490;
+}
+.lessonMenu small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.lessonMenu svg {
+  width: 15px;
+}
+.lesson {
+  min-width: 0;
+  flex: 1;
+}
+.lecture,
+.quiz section {
+  padding: 30px 36px;
+  line-height: 1.7;
+  font-size: 15px;
+}
+.lecture a,
+.quiz a,
+.question button {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 570;
+}
+.lecture h2 {
+  margin: 14px 0;
+}
+.lecture h3 {
+  margin: 22px 0 5px;
+}
+.lecture p,
+.quiz p {
+  max-width: 78ch;
+}
+.formula {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 6px 12px;
+  border-radius: 9px;
+  overflow-x: auto;
+  margin: 18px 0;
+}
+.formula .katex-display {
+  width: max-content;
+  margin: 12px auto;
+}
+.question {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.question small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 10px;
+}
+.question button,
+.question p {
+  margin-top: 9px;
+}
+.question .actions {
+  gap: 20px;
+}
+.lecture textarea {
+  width: 100%;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  min-height: 105px;
+  resize: vertical;
+  font-size: 14px;
+}
+.lecture .practiceLink {
+  font-size: 14px;
+  margin: 18px 0 0;
+}
+.lessonFoot {
+  padding: 18px 36px;
+  border-top: 1px solid var(--line);
+  font-weight: 550;
+}
+.quiz {
+  max-width: 750px;
+}
+.quiz section {
+  margin-top: 20px;
+}
+.quiz .meta {
+  margin-top: 0;
+}
+.quiz p,
+.quiz .primary,
+.quiz .actions,
+.quiz a {
+  margin-top: 20px;
+}
+.quiz .actions .primary {
+  margin: 0;
+}
+@media (max-width: 1120px) {
+  .nav {
+    gap: 24px;
+  }
+  nav {
+    gap: 18px;
+  }
+  .tools {
+    gap: 11px;
+  }
+  .tools button {
+    padding-left: 10px;
+  }
+  .lessonMenu {
+    width: 235px;
+  }
+}
+@media (max-width: 970px) {
+  .nav nav svg {
+    display: none;
+  }
+  .studyTop {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .tools > a {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .nav {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 0;
+    padding-top: 11px;
+  }
+  .nav nav {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+    height: 46px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .studyBody {
+    flex-direction: column;
+    gap: 15px;
+  }
+  .lessonMenu {
+    width: 100%;
+    display: flex;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .lessonMenu a {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .lesson {
+    width: 100%;
+  }
+  .subjects {
+    margin: 10px 0;
+    height: 44px;
+    gap: 20px;
+  }
+  .study,
+  .quiz {
+    padding: 20px 0;
+  }
+  .lecture,
+  .quiz section,
+  .lessonFoot {
+    padding: 18px;
+  }
+  .studyTop .actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .studyTop button {
+    padding: 0 9px;
+    font-size: 12px;
+    height: 36px;
+  }
+  .studyTop svg {
+    display: none;
+  }
+  .lecture h2 {
+    font-size: 23px;
+  }
+  .tools .syncButton {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .accountMenu {
+    right: -37px;
+  }
+  .studyTop h1 {
+    font-size: 28px;
+  }
+}
+@media (max-width: 390px) {
+  .logo {
+    font-size: 18px;
+    gap: 3px;
+  }
+  .logo img {
+    width: 25px;
+  }
+  .nav nav {
+    font-size: 12px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools button {
+    padding-left: 6px;
+  }
+}

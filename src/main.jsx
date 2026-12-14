@@ -32,8 +32,10 @@ import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/jetbrains-mono/index.css";
 import "./style.css";
 import bank from "./bank.json";
+import { finishLogin, useProgress } from "./sync";
 import Terrain from "./Terrain";
 
+const Fundamentals = lazy(() => import("./Fundamentals"));
 const Workspace = lazy(() => import("./Workspace"));
 const { problems, plans } = bank;
 const topics = [...new Set(problems.map((p) => p.topic))];
@@ -52,15 +54,7 @@ const icons = [
 const levels = ["Easy", "Medium", "Hard"];
 const url = (id) => "#/problem/" + id;
 const repo = "https://github.com/dcunhrya/gradpath";
-const storageKey = "gradpath.v1";
-function read() {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey)) || {};
-  } catch {
-    return {};
-  }
-}
-function Header({ route, dark, toggle }) {
+function Header({ account, route, dark, toggle }) {
   return (
     <header>
       <div className="wrap nav">
@@ -71,6 +65,7 @@ function Header({ route, dark, toggle }) {
         <nav>
           {[
             ["", "Problems", BookOpen],
+            ["learn", "Fundamentals", BrainCircuit],
             ["plans", "Study plans", Map],
             ["saved", "Saved", Bookmark],
           ].map(([path, name, Icon]) => (
@@ -87,6 +82,7 @@ function Header({ route, dark, toggle }) {
           ))}
         </nav>
         <div className="tools">
+          {account}
           <a
             href={repo}
             target="_blank"
@@ -154,17 +150,28 @@ function Backup({ data, setData }) {
       if (saved.gradpath !== 1 || !saved.data || typeof saved.data !== "object")
         throw Error();
       const next = {};
-      for (const { id } of problems) {
+      for (const id of Object.keys(saved.data)) {
+        if (
+          !/^(?:[1-9]\d?|(?:linear|ml|probability|statistics|systems)-[1-9](?:-q[01]|-derive)?)$/.test(
+            id,
+          )
+        )
+          continue;
         const record = saved.data[id];
         if (!record) continue;
         const { code, notes, saved: star, solved } = record;
         if ([code, notes].some((v) => v !== undefined && typeof v !== "string"))
           throw Error();
-        next[id] = { code, notes, saved: !!star, solved: !!solved };
+        next[id] = {
+          code,
+          notes,
+          saved: star === undefined ? undefined : !!star,
+          solved: solved === undefined ? undefined : !!solved,
+        };
       }
       if (
         confirm(
-          "Replace local progress, drafts and notes with the selected backup?",
+          "Replace progress, drafts and notes with this backup? When signed in, changes will sync across devices.",
         )
       )
         setData(next);
@@ -174,7 +181,7 @@ function Backup({ data, setData }) {
   }
   return (
     <footer>
-      <span>Progress is saved in this browser.</span>
+      <span>Back up progress, drafts and notes.</span>
       <button onClick={download}>
         <Download />
         Export
@@ -424,14 +431,15 @@ function Plans({ data }) {
 function App() {
   const [hash, setHash] = useState(location.hash);
   const [, route = "", id, plan] = hash.split("/");
-  const [data, setData] = useState(read);
+  const { data, setData, update, account, warning } = useProgress();
   const [dark, setDark] = useState(
     () => localStorage.getItem("gradpath.theme") === "dark",
   );
   const libraryFilters = useState({});
   const bookmarkFilters = useState({});
-  const [filters, setFilters] = route === "saved" ? bookmarkFilters : libraryFilters;
-  const [warning, warn] = useState(false);
+  const [filters, setFilters] =
+    route === "saved" ? bookmarkFilters : libraryFilters;
+
   useEffect(() => {
     const navigate = () => {
       setHash(location.hash);
@@ -440,20 +448,12 @@ function App() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
-      warn(false);
-    } catch {
-      warn(true);
-    }
-  }, [data]);
+
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("gradpath.theme", dark ? "dark" : "light");
   }, [dark]);
-  const update = (id, patch) =>
-    setData((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+
   const p = route === "problem" && problems[Number(id) - 1];
   const ids = plans[plan]?.[2] || problems.map((p) => p.id);
   const index = p ? ids.indexOf(p.id) : -1;
@@ -463,7 +463,12 @@ function App() {
       : undefined;
   return (
     <>
-      <Header route={route} dark={dark} toggle={() => setDark(!dark)} />
+      <Header
+        account={account}
+        route={route}
+        dark={dark}
+        toggle={() => setDark(!dark)}
+      />
       {warning && (
         <div role="alert">
           Browser storage is full. Export your progress before leaving.
@@ -481,6 +486,10 @@ function App() {
             plan={plans[plan]?.[0]}
           />
         </Suspense>
+      ) : route === "learn" ? (
+        <Suspense fallback={<p className="wrap">Loading lessons…</p>}>
+          <Fundamentals {...{ id, data, update }} />
+        </Suspense>
       ) : route === "plans" ? (
         <Plans data={data} />
       ) : (
@@ -492,4 +501,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+const root = createRoot(document.getElementById("root"));
+root.render(<p className="wrap">Opening Gradpath…</p>);
+finishLogin()
+  .catch((error) => alert(error.message))
+  .finally(() => root.render(<App />));
